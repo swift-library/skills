@@ -12,7 +12,7 @@ from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "skills/swiftpm-readme/scripts"
+SCRIPTS = ROOT / "plugins/swift-lang-pm/skills/swiftpm-readme/scripts"
 sys.path.insert(0, str(SCRIPTS))
 spec = importlib.util.spec_from_file_location("check_readme", SCRIPTS / "check_readme.py")
 check_readme = importlib.util.module_from_spec(spec)

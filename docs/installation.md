@@ -1,14 +1,16 @@
 # Installation
 
-The `swift-skills` marketplace publishes the `swift-skills` plugin for Claude
-Code and Codex. Installing it loads every skill under `skills/`. The
-[catalog](catalog.md) describes the workflows available to your agent.
+The `swift-skills` marketplace publishes `swift-lang-pm`, `apple-app-ui`, and
+`apple-frameworks` for Claude Code and Codex. Install any combination, or
+install all three for the full [skill catalog](catalog.md).
 
 ## Claude Code
 
 ```bash
 claude plugin marketplace add swift-library/skills
-claude plugin install swift-skills@swift-skills
+claude plugin install swift-lang-pm@swift-skills
+claude plugin install apple-app-ui@swift-skills
+claude plugin install apple-frameworks@swift-skills
 ```
 
 Inside Claude Code, use `/plugin marketplace add` and `/plugin install` with
@@ -16,16 +18,18 @@ the same arguments. Restart Claude Code after installing. To update:
 
 ```bash
 claude plugin marketplace update swift-skills
-claude plugin update swift-skills@swift-skills
+claude plugin update swift-lang-pm@swift-skills
+claude plugin update apple-app-ui@swift-skills
+claude plugin update apple-frameworks@swift-skills
 ```
 
 ## Codex
 
-The plugin needs Codex CLI 0.147.0 or later.
-
 ```bash
 codex plugin marketplace add swift-library/skills --ref master
-codex plugin add swift-skills@swift-skills
+codex plugin add swift-lang-pm@swift-skills
+codex plugin add apple-app-ui@swift-skills
+codex plugin add apple-frameworks@swift-skills
 ```
 
 Restart Codex after installing. To refresh the marketplace:
@@ -39,12 +43,13 @@ activation depend on the host version.
 
 ## Other hosts and local authoring
 
-Agents without plugin support may copy or link individual `skills/<name>/`
-directories into their skill search path. For example, from the cloned
-repository root, choose an unused destination in your host's skills directory:
+Agents without plugin support may copy or link individual
+`plugins/<plugin>/skills/<name>/` directories into their skill search path.
+From the cloned repository root, choose an unused destination in your host's
+skills directory.
 
 ```bash
-ln -s "$PWD/skills/swiftpm-docs" /path/to/host/skills/swiftpm-docs
+ln -s "$PWD/plugins/swift-lang-pm/skills/swiftpm-docs" /path/to/host/skills/swiftpm-docs
 ```
 
 Use either the plugin or a direct copy/link for a skill; overlapping installs
@@ -57,8 +62,9 @@ the tools its workflow needs.
 From the cloned repository root, create an upload archive:
 
 ```bash
-mkdir -p .build/uploads
-(cd skills && zip -r ../.build/uploads/swiftpm-docs.zip swiftpm-docs)
+upload_dir="$PWD/.build/uploads"
+mkdir -p "$upload_dir"
+(cd plugins/swift-lang-pm/skills && zip -r "$upload_dir/swiftpm-docs.zip" swiftpm-docs)
 ```
 
 In Claude, open **Settings > Capabilities > Skills**, choose upload, and select

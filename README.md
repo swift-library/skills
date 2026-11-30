@@ -7,7 +7,7 @@
 <h1 align="center">skills</h1>
 
 <p align="center">
-  Build and maintain Swift packages and Apple apps with agent skills in a single plugin.
+  Build and maintain Swift packages and Apple apps with agent skills.
 </p>
 
 <p align="center">
@@ -32,25 +32,31 @@
 
 The collection covers package architecture, Apple frameworks, interface design, developer tools, documentation, and release engineering. Each skill carries a focused trigger and supporting guidance; your agent selects it when a task matches, and the [catalog](docs/catalog.md) helps you find the right workflow.
 
+| Plugin | Scope |
+| --- | --- |
+| `swift-lang-pm` | Swift language, concurrency, testing, interop, SwiftPM, and Xcode tooling |
+| `apple-app-ui` | Apple app interfaces, persistence, accessibility, widgets, and app integration |
+| `apple-frameworks` | Apple system frameworks for media, machine learning, connectivity, commerce, and more |
+
 ## Quick look
 
-Install the collection in Claude Code:
+Add the marketplace to Claude Code and install the Swift language and package tools.
 
 ```sh
 claude plugin marketplace add swift-library/skills
-claude plugin install swift-skills@swift-skills
+claude plugin install swift-lang-pm@swift-skills
 ```
 
 ## Install
 
-The `swift-skills` plugin installs the whole collection in Claude Code or Codex. For Codex CLI 0.147.0 or later:
+In Codex, add the marketplace and install a plugin by name.
 
 ```sh
 codex plugin marketplace add swift-library/skills --ref master
-codex plugin add swift-skills@swift-skills
+codex plugin add swift-lang-pm@swift-skills
 ```
 
-Restart your host after installing. The [installation guide](docs/installation.md) covers updates and other hosts.
+Install all three plugins for the full collection. Restart your host after installing. The [installation guide](docs/installation.md) covers updates and other hosts.
 
 > [!NOTE]
 > Installation uses the current `master` branch, not a tagged release.
@@ -90,7 +96,7 @@ them.
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Each
-skill lives in `skills/<skill>/`:
+skill lives in `plugins/<plugin>/skills/<skill>/`.
 
 - `SKILL.md`: the trigger description, scope, workflow, validation rules, and
   output format
@@ -102,8 +108,8 @@ skill lives in `skills/<skill>/`:
 
 [Skill authoring](docs/architecture/skill-authoring.md) defines the
 structure, trigger contract, and validation checklist for new or changed
-skills. The Claude and Codex marketplaces each publish the root `swift-skills`
-plugin. Run `scripts/check` before pushing; it validates both hosts' manifests,
+skills. The Claude and Codex marketplaces each publish the three plugins under
+`plugins/`. Run `scripts/check` before pushing. It validates both hosts' manifests,
 skill contracts, links, reference cycles, organization-neutral content,
 distribution regression tests, and documentation template exports, and reports
 host listing sizes. Use the

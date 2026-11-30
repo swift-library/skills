@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATES = ROOT / "skills/swiftpm-macos-app-packaging/assets/templates"
+TEMPLATES = ROOT / "plugins/swift-lang-pm/skills/swiftpm-macos-app-packaging/assets/templates"
 
 # Tool doubles record architectures and notarization file modes; no Apple services run.
 TOOLS = r'''

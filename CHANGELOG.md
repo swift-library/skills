@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.1.3
+
+- The `swift-skills` marketplace publishes three plugins. Install
+  `swift-lang-pm`, `apple-app-ui`, and `apple-frameworks` for the full
+  102-skill collection. When upgrading, remove the previous `swift-skills`
+  plugin, refresh the marketplace, and install the plugins you use.
+- Skill directories now live at `plugins/<plugin>/skills/<skill>/`. Update
+  direct links and any references that use the previous plugin namespace.
+- The SwiftPM documentation templates moved from `skills/swiftpm-docs/templates/`
+  to `plugins/swift-lang-pm/skills/swiftpm-docs/templates/`.
+  Update the downstream [package template publisher](https://github.com/swift-library/github-workflows#package-template-publication)
+  when adopting this release.
+
 ## 0.1.2
 
 ### Templates

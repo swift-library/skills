@@ -13,12 +13,13 @@ Read `README.md` first for the collection shape and authority model.
   [skill authoring](docs/architecture/skill-authoring.md#create--update-skill-loop)
   and update [discovery](docs/catalog.md).
 - For plugin distribution or versions, edit the plugin manifests
-  (`.claude-plugin/plugin.json`, `plugin.json`), the marketplace manifests
-  (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`) and
-  `VERSION`; follow [release](docs/reference/release.md).
+  (`plugins/*/.claude-plugin/plugin.json`, `plugins/*/plugin.json`), the
+  marketplace manifests (`.claude-plugin/marketplace.json`,
+  `.agents/plugins/marketplace.json`) and `VERSION`. Follow
+  [release](docs/reference/release.md).
 - For Swift package target-repository templates, edit
-  `skills/swiftpm-docs/templates/` with the owning profiles and rules. A
-  template change merges here on its own. After a release, the organization's
+  `plugins/swift-lang-pm/skills/swiftpm-docs/templates/` with the owning profiles
+  and rules. A template change merges here on its own. After a release, the organization's
   [template publisher](https://github.com/swift-library/github-workflows#package-template-publication)
   re-exports it into swift-library/swift-package-template.
 - Run `scripts/check` before handing off collection changes.
