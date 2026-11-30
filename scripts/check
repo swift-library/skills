@@ -8,5 +8,5 @@ mkdir -p "$TMPDIR"
 python3 -B scripts/validate-plugins.py
 python3 -B scripts/validate-skills.py
 python3 -B -m unittest discover -s Tests -v
-python3 -B skills/swiftpm-docs/scripts/validate_template_exports.py
+python3 -B plugins/swift-lang-pm/skills/swiftpm-docs/scripts/validate_template_exports.py
 git diff --check HEAD

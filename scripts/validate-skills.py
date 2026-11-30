@@ -31,9 +31,9 @@ ORGANIZATION_ALLOWLIST = {
         "The CLI HTTP user agent identifies this collection to source servers."),
 }
 SCENARIOS = {
-    "Claude 1M context": (40_000, "swift-skills:"),
-    "Claude 200k context": (8_000, "swift-skills:"),
-    "Codex max_context_tokens=10000": (40_000, ""),
+    "Claude 1M context": (40_000, True),
+    "Claude 200k context": (8_000, True),
+    "Codex max_context_tokens=10000": (40_000, False),
 }
 ENFORCED_SCENARIOS = frozenset({"Claude 1M context", "Codex max_context_tokens=10000"})
 
@@ -235,9 +235,11 @@ def reference_cycles(graph, edges, findings):
 
 def listing_report(skills, scenarios=None):
     reports = []
-    for scenario, (budget, namespace) in (SCENARIOS if scenarios is None else scenarios).items():
-        entries = [f"- {namespace}{name}: {description}" for name, description in sorted(skills)]
-        names = [f"- {namespace}{name}" for name, _ in sorted(skills)]
+    for scenario, (budget, namespaced) in (SCENARIOS if scenarios is None else scenarios).items():
+        listing = sorted((f"{plugin}:{name}" if namespaced else name, description)
+                         for plugin, name, description in skills)
+        entries = [f"- {name}: {description}" for name, description in listing]
+        names = [f"- {name}" for name, _ in listing]
         used = count = 0
         for entry in entries:
             cost = len(entry) + bool(count)
@@ -251,12 +253,12 @@ def listing_report(skills, scenarios=None):
 def validate(root):
     root = root.resolve()
     findings, listings = [], []
-    skill_root = root / "skills"
-    directories = sorted(p for p in skill_root.iterdir() if p.is_dir()) if skill_root.is_dir() else []
+    plugin_root = root / "plugins"
+    directories = sorted(path for path in plugin_root.glob("*/skills/*") if path.is_dir())
     graph = {p.name: set() for p in directories}
     edges = {}
     if not directories:
-        findings.append(Finding(skill_root / "SKILL.md", 1, "collection contains no skill directories"))
+        findings.append(Finding(plugin_root, 1, "collection contains no skill directories"))
     for skill in directories:
         path = skill / "SKILL.md"
         if not path.is_file():
@@ -264,7 +266,7 @@ def validate(root):
         else:
             metadata = frontmatter(path, path.read_text(), findings)
             if "name" in metadata and "description" in metadata:
-                listings.append((metadata["name"][0], metadata["description"][0]))
+                listings.append((skill.parent.parent.name, metadata["name"][0], metadata["description"][0]))
         agent_metadata(skill, findings)
         for path in sorted(skill.rglob("*")):
             if not path.is_file():
@@ -286,7 +288,7 @@ def validate(root):
                     if not allowed:
                         findings.append(Finding(path, number, f"organization name {match[0]!r} requires an organization-neutral input or a product exception"))
     reference_cycles(graph, edges, findings)
-    markdown = set(skill_root.rglob("*.md")) | set((root / "docs").rglob("*.md"))
+    markdown = set(plugin_root.glob("*/skills/**/*.md")) | set((root / "docs").rglob("*.md"))
     markdown.update(root / name for name in ("README.md", "AGENTS.md") if (root / name).is_file())
     for path in sorted(markdown):
         markdown_links(root, path, path.read_text(), findings)
@@ -305,7 +307,7 @@ def main():
     args = parser.parse_args()
     findings, reports, count = validate(args.root)
     print(f"Skill listing: {count} skills; newline separators count toward each budget.")
-    print("Claude entries: - swift-skills:<name>: <description>; Codex entries: - <name>: <description>.")
+    print("Claude entries: - <plugin>:<name>: <description>; Codex entries: - <name>: <description>.")
     print("Codex estimate assumes 4 characters/token; max_context_tokens=10000 gives 40,000 characters.")
     for scenario, total, floor, fit, budget in reports:
         mode = "enforced" if scenario in ENFORCED_SCENARIOS else "report only"

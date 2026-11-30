@@ -9,6 +9,9 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parent.parent
+CLAUDE_MARKETPLACE = Path(".claude-plugin/marketplace.json")
+CODEX_MARKETPLACE = Path(".agents/plugins/marketplace.json")
+LANGUAGE_PLUGIN = Path("plugins/swift-lang-pm")
 spec = importlib.util.spec_from_file_location("plugins", ROOT / "scripts/validate-plugins.py")
 plugins = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugins)
@@ -19,15 +22,19 @@ class PluginTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        for path in ("VERSION", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
-                     "plugin.json", ".agents/plugins/marketplace.json"):
+        self.plugin_roots = sorted(path.relative_to(ROOT) for path in (ROOT / "plugins").iterdir()
+                                   if path.is_dir())
+        manifests = [path / manifest for path in self.plugin_roots
+                     for manifest in ("plugin.json", ".claude-plugin/plugin.json")]
+        for path in ("VERSION", CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, *manifests):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((ROOT / path).read_bytes())
-        self.add_skill("first")
+        for plugin in self.plugin_roots:
+            self.add_skill(plugin.name, plugin)
 
-    def add_skill(self, name):
-        path = self.root / "skills" / name
+    def add_skill(self, name, plugin=LANGUAGE_PLUGIN):
+        path = self.root / plugin / "skills" / name
         path.mkdir(parents=True)
         (path / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Test skill.\n---\n")
 
@@ -39,31 +46,37 @@ class PluginTests(unittest.TestCase):
 
     def test_published_manifests(self):
         self.assertEqual(plugins.validate(ROOT), sorted(
-            path.name for path in (ROOT / "skills").iterdir() if path.is_dir()))
+            path.parent.name for path in (ROOT / "plugins").glob("*/skills/*/SKILL.md")))
 
     def test_new_skill_is_included_without_a_marketplace_entry(self):
-        self.add_skill("second")
-        self.assertEqual(plugins.validate(self.root), ["first", "second"])
+        self.add_skill("extra")
+        self.assertEqual(plugins.validate(self.root),
+                         sorted(["extra", *(path.name for path in self.plugin_roots)]))
 
     def test_claude_cannot_publish_skill_roots(self):
-        self.change(".claude-plugin/marketplace.json",
-                    lambda m: m["plugins"][0].update(source="./skills/first"))
-        with self.assertRaisesRegex(ValueError, "one repository-root plugin"):
+        self.change(CLAUDE_MARKETPLACE,
+                    lambda m: m["plugins"][0].update(source="./plugins/swift-lang-pm/skills/first"))
+        with self.assertRaisesRegex(ValueError, "Claude marketplace entries"):
             plugins.validate(self.root)
 
-    def test_claude_cannot_publish_multiple_plugins(self):
-        self.change(".claude-plugin/marketplace.json",
-                    lambda m: m["plugins"].append(dict(m["plugins"][0], name="first")))
-        with self.assertRaisesRegex(ValueError, "one repository-root plugin"):
+    def test_marketplaces_require_each_plugin_exactly_once(self):
+        for marketplace in (CLAUDE_MARKETPLACE, CODEX_MARKETPLACE):
+            target = self.root / marketplace
+            original = target.read_text()
+            for update in (lambda entries: entries.pop(), lambda entries: entries.append(entries[0])):
+                with self.subTest(marketplace=marketplace, update=update):
+                    self.change(marketplace, lambda m: update(m["plugins"]))
+                    with self.assertRaisesRegex(ValueError, "marketplace entries"):
+                        plugins.validate(self.root)
+                    target.write_text(original)
+
+    def test_codex_sources_must_be_marketplace_relative(self):
+        self.change(CODEX_MARKETPLACE,
+                    lambda m: m["plugins"][0]["source"].update(path="./"))
+        with self.assertRaisesRegex(ValueError, "Codex marketplace entries"):
             plugins.validate(self.root)
 
-    def test_codex_cannot_install_a_different_revision_or_subdirectory(self):
-        self.change(".agents/plugins/marketplace.json",
-                    lambda m: m["plugins"][0]["source"].update(ref="other", path="skills/first"))
-        with self.assertRaisesRegex(ValueError, "repository-root Git plugin"):
-            plugins.validate(self.root)
-
-    def test_root_plugin_follows_the_agent_plugins_schema(self):
+    def test_portable_plugin_follows_the_agent_plugins_schema(self):
         cases = {
             "schema": (lambda m: m.update({"$schema": "https://example.com/plugin.json"}),
                        "1.0.0 schema"),
@@ -80,27 +93,34 @@ class PluginTests(unittest.TestCase):
             "missing interface": (lambda m: m["extensions"]["com.openai"].pop("interface"),
                                   "Codex interface"),
         }
-        manifest = json.loads((ROOT / "plugin.json").read_text())
+        manifest = json.loads((ROOT / LANGUAGE_PLUGIN / "plugin.json").read_text())
         for name, (change, message) in cases.items():
             with self.subTest(case=name):
                 plugin = json.loads(json.dumps(manifest))
                 change(plugin)
                 with self.assertRaisesRegex(ValueError, message):
-                    plugins.validate_root_manifest(plugin)
+                    plugins.validate_manifest(plugin)
 
-    def test_root_plugin_mirrors_claude_identity(self):
-        self.change("plugin.json", lambda m: m.update(author={"name": "other"}))
-        with self.assertRaisesRegex(ValueError, "mirror the root plugin identity"):
+    def test_claude_plugin_mirrors_portable_identity(self):
+        self.change(LANGUAGE_PLUGIN / ".claude-plugin/plugin.json",
+                    lambda m: m.update(author={"name": "other"}))
+        with self.assertRaisesRegex(ValueError, "mirror the portable plugin identity"):
+            plugins.validate(self.root)
+
+    def test_claude_discovers_skills_from_the_plugin_root(self):
+        self.change(LANGUAGE_PLUGIN / ".claude-plugin/plugin.json", lambda m: m.update(skills="./skills/"))
+        with self.assertRaisesRegex(ValueError, "mirror the portable plugin identity"):
             plugins.validate(self.root)
 
     def test_versions_stay_in_sync(self):
-        for path in (".claude-plugin/plugin.json", "plugin.json",
-                     ".claude-plugin/marketplace.json"):
+        paths = [path / manifest for path in self.plugin_roots
+                 for manifest in ("plugin.json", ".claude-plugin/plugin.json")]
+        for path in (*paths, CLAUDE_MARKETPLACE):
             with self.subTest(path=path):
                 target = self.root / path
                 original = target.read_text()
                 self.change(path, lambda m: (m["metadata"] if "metadata" in m else m).update(version="99.0.0"))
-                with self.assertRaisesRegex(ValueError, "version"):
+                with self.assertRaisesRegex(ValueError, "version|mirror"):
                     plugins.validate(self.root)
                 target.write_text(original)
 
@@ -115,13 +135,24 @@ class PluginTests(unittest.TestCase):
             plugins.validate(self.root)
 
     def test_license_keeps_swift_exception(self):
-        self.change(".claude-plugin/plugin.json", lambda m: m.update(license="Apache-2.0"))
+        self.change(LANGUAGE_PLUGIN / "plugin.json", lambda m: m.update(license="Apache-2.0"))
         with self.assertRaisesRegex(ValueError, "license"):
             plugins.validate(self.root)
 
     def test_incomplete_skill_directory_is_reported(self):
-        (self.root / "skills" / "unfinished").mkdir()
-        with self.assertRaisesRegex(ValueError, "Missing SKILL.md: unfinished"):
+        (self.root / LANGUAGE_PLUGIN / "skills/unfinished").mkdir()
+        with self.assertRaisesRegex(ValueError, "missing SKILL.md for unfinished"):
+            plugins.validate(self.root)
+
+    def test_duplicate_skill_across_plugins_is_reported(self):
+        self.add_skill("duplicate", self.plugin_roots[0])
+        self.add_skill("duplicate", self.plugin_roots[1])
+        with self.assertRaisesRegex(ValueError, r"Duplicate skill duplicate: .* and .*"):
+            plugins.validate(self.root)
+
+    def test_repository_root_distribution_is_rejected(self):
+        (self.root / "skills").mkdir()
+        with self.assertRaisesRegex(ValueError, "Unexpected repository-root plugin artifact"):
             plugins.validate(self.root)
 
 

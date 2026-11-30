@@ -18,40 +18,40 @@ references, templates, or scripts needed for the current task.
   usage, and requirements.
 - `docs/README.md` indexes collection documentation; `docs/catalog.md` owns
   skill discovery, and `docs/architecture/*` owns skill authoring rules.
-- Each skill's description and `skills/*/SKILL.md` own its trigger and overlap
-  boundaries; `SKILL.md` also owns its workflow, validation, and output.
-- `skills/*/rules/` owns stable skill-local invariants and decision rules.
-- `skills/*/knowledge/` owns curated domain knowledge used by the skill.
-- `skills/*/references/` owns long-form source material or topic depth that
+- A skill directory lives under `plugins/<plugin>/skills/`. Its `SKILL.md`
+  defines the trigger, overlap boundaries, workflow, validation, and output.
+- The skill's `rules/` owns stable skill-local invariants and decision rules.
+- `knowledge/` owns curated domain knowledge used by the skill.
+- `references/` owns long-form source material or topic depth that
   should not live in `SKILL.md`.
-- `skills/*/profiles/` owns named composition variants when a skill emits or
+- `profiles/` owns named composition variants when a skill emits or
   evaluates multiple output shapes.
-- `skills/*/examples/` owns small examples and expected output samples.
-- `skills/*/templates/` and `skills/*/assets/` own reusable output shapes,
+- `examples/` owns small examples and expected output samples.
+- `templates/` and `assets/` own reusable output shapes,
   snippets, schemas, or fixtures.
-- `skills/*/scripts/` owns internal deterministic helpers.
-- `skills/*/cli/` owns a user-facing command surface when the skill provides
+- `scripts/` owns internal deterministic helpers.
+- `cli/` owns a user-facing command surface when the skill provides
   one.
-- `skills/*/agents/` is optional interface metadata for agent hosts. It is not
+- `agents/` is optional interface metadata for agent hosts. It is not
   the authoritative trigger or workflow source.
-- `.claude-plugin/plugin.json` defines the root `swift-skills` plugin for
-  Claude Code, and the root `plugin.json` defines it for Codex.
+- Each plugin root contains `.claude-plugin/plugin.json` for Claude Code and
+  `plugin.json` for Codex.
 - `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`
-  publish the whole collection as `swift-skills`.
+  publish the plugin roots through the `swift-skills` marketplace.
 
 ## Directory Shape
 
 Every skill must have:
 
 ```text
-skills/<skill>/
+plugins/<plugin>/skills/<skill>/
 └── SKILL.md
 ```
 
 Published skills should also have:
 
 ```text
-skills/<skill>/
+plugins/<plugin>/skills/<skill>/
 └── agents/
     └── openai.yaml
 ```
@@ -59,7 +59,7 @@ skills/<skill>/
 Use optional layers only when they have real content:
 
 ```text
-skills/<skill>/
+plugins/<plugin>/skills/<skill>/
 ├── rules/
 ├── knowledge/
 ├── references/
@@ -519,7 +519,8 @@ the skill explicitly defines a checked-in fixture or example.
 When creating, splitting, renaming, or materially changing a skill, use this
 loop:
 
-1. Classify the skill by primary category and any secondary tags.
+1. Classify the skill by primary category and any secondary tags. Choose one
+   plugin by the skill's primary trigger and output.
 2. Define the `SKILL.md` `name` and trigger-oriented `description` before
    adding deep material.
 3. Choose the smallest directory shape that supports the workflow.
@@ -529,10 +530,11 @@ loop:
 6. Apply the skill candidate review rules before adding, splitting, merging,
    adapting, incorporating, or registering a skill.
 7. Update discovery in `docs/catalog.md` after the skill directory contains
-   `SKILL.md`. Update `AGENTS.md` only when collection maintenance routes change.
-   The root plugin discovers every skill under `skills/` automatically.
+   `SKILL.md`. Update the sources in `.agent/instructions/` and regenerate
+   `AGENTS.md` when collection maintenance routes change. Hosts discover skills
+   automatically within their plugin.
 8. Reconcile every advertised path before commit:
-   - every advertised `skills/<name>` path exists
+   - every advertised `plugins/<plugin>/skills/<name>/` path exists
    - every advertised skill directory contains `SKILL.md`
    - every advertised skill directory is tracked or staged
    - every rename or split stages both the old-path deletion and new-path
@@ -568,8 +570,8 @@ Before publishing or materially changing a skill, check:
 - Custom `icon_small` and `icon_large` paths, if present, point to real
   skill-local assets. SVG icons are square and XML-valid; PNG icons are square
   valid PNG files.
-- Both marketplaces install the root `swift-skills` plugin, exposing every
-  tracked skill directory through `skills/`.
+- Both marketplaces expose each plugin, and each skill name appears in a
+  single plugin's `skills/` directory.
 - Discovery and routing do not point at untracked, missing, or partially
   renamed skill directories.
 - `scripts/check` validates distribution, skill contracts, links, acyclic
@@ -605,11 +607,13 @@ one organization's own product may name that product's repository.
 
 ## Plugin Distribution
 
-Claude Code and Codex install this repository as the `swift-skills` plugin.
-Claude reads `.claude-plugin/plugin.json`; Codex reads the root `plugin.json`,
-a portable Agent Plugins manifest with the same identity fields and its Codex
-interface under `extensions.com.openai`. Both hosts discover the `skills/`
-directory at the repository root.
+The `swift-skills` marketplace contains `swift-lang-pm`, `apple-app-ui`, and
+`apple-frameworks`. Marketplace sources point to `./plugins/<plugin>`. Claude
+Code reads each plugin's `.claude-plugin/plugin.json`. Codex reads the portable
+Agent Plugins `plugin.json` with the same identity fields and interface metadata
+under `extensions.com.openai`. Both hosts discover `skills/` relative to the
+plugin root. Keep each skill's runtime resources in its directory so it can
+load from a plugin or a direct installation.
 
 The version source and its mirrors follow the organization's
 [versioning standard](https://github.com/swift-library/.github/blob/master/VERSIONING.md#one-version-source);
@@ -621,28 +625,23 @@ host configuration is unchanged afterward:
 
 ```bash
 claude_test_home="$PWD/.build/plugin-check/claude"
-mkdir -p "$claude_test_home"
+codex_test_home="$PWD/.build/plugin-check/codex"
+mkdir -p "$claude_test_home" "$codex_test_home"
 CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin validate .
 CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin marketplace add "$PWD"
-CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin install swift-skills@swift-skills
-CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin list --json
-CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin details swift-skills@swift-skills
-
-codex_test_home="$PWD/.build/plugin-check/codex"
-mkdir -p "$codex_test_home"
 CODEX_HOME="$codex_test_home" codex plugin marketplace add "$PWD"
 CODEX_HOME="$codex_test_home" codex plugin list --available --json
+for plugin in swift-lang-pm apple-app-ui apple-frameworks; do
+  CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin validate "plugins/$plugin"
+  CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin install "$plugin@swift-skills"
+  CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin details "$plugin@swift-skills"
+  CODEX_HOME="$codex_test_home" codex plugin add "$plugin@swift-skills"
+done
+CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin list --json
+CODEX_HOME="$codex_test_home" codex plugin list --json
 ```
 
-The Codex marketplace uses the published repository's Git root as its plugin
-source. To test working-tree content, commit the candidate,
-export it with `git archive HEAD` into `.build/plugin-check/marketplace/release/`,
-and create a local marketplace in `.build/plugin-check/marketplace/` with the
-same name and policy, replacing the source with
-`{"source": "local", "path": "./release"}`. Add that marketplace in the isolated
-Codex home, install `swift-skills@swift-skills`, and compare the installed skill
-inventory with every `skills/*/SKILL.md`. Keep Git data and ignored files out of
-the export. Check the published Git source separately after merging.
-
-For both hosts, verify the installed version, every skill directory, and host
-loading errors. Remove the task's isolated homes and exports after verification.
+Run these commands from the candidate checkout. Compare the installed version
+and skill inventory for each plugin with its manifest and `skills/*/SKILL.md`
+files. Check for host loading errors. Check the published Git marketplace
+after merging and remove the isolated homes after verification.

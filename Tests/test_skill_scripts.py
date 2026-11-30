@@ -14,7 +14,7 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-SIM_SCRIPTS = ROOT / "skills/ios-simulator/scripts"
+SIM_SCRIPTS = ROOT / "plugins/swift-lang-pm/skills/ios-simulator/scripts"
 sys.path.insert(0, str(SIM_SCRIPTS))
 
 
@@ -27,7 +27,7 @@ def load(name, path):
 
 build = load("xcode_build", SIM_SCRIPTS / "xcode_build.py")
 sim = load("sim", SIM_SCRIPTS / "sim.py")
-release = load("check_repo_facts", ROOT / "skills/swiftpm-github-release/scripts/check_repo_facts.py")
+release = load("check_repo_facts", ROOT / "plugins/swift-lang-pm/skills/swiftpm-github-release/scripts/check_repo_facts.py")
 
 
 class SimulatorStateTests(unittest.TestCase):

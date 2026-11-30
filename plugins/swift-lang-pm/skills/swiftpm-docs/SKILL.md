@@ -198,8 +198,8 @@ External foundations:
 [arc42](https://arc42.org/documentation/), [MADR/ADR](https://adr.github.io/madr/),
 and [Diataxis](https://diataxis.fr/) inform the skill's semantics and boundary
 rules. They do not directly dictate the repository tree. Agent and reviewer
-file conventions follow the tools' own documentation: OpenAI's
-[AGENTS.md guide](https://developers.openai.com/codex/guides/agents-md) and
+file conventions follow the tools' own documentation: the
+[AGENTS.md specification](https://agents.md/) and
 [Codex code review](https://learn.chatgpt.com/docs/third-party/github), and
 Anthropic's [Claude Code memory](https://code.claude.com/docs/en/memory) and
 [Claude Code Review](https://code.claude.com/docs/en/code-review).

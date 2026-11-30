@@ -87,8 +87,8 @@ Add a tool entry file only when a reviewer or tool in actual use needs it.
 
 ## Sources
 
-- OpenAI: [Custom instructions with AGENTS.md](https://developers.openai.com/codex/guides/agents-md),
+- Codex and AGENTS.md: [AGENTS.md specification](https://agents.md/),
   [Codex code review in GitHub](https://learn.chatgpt.com/docs/third-party/github),
-  [Custom code review rules for Codex](https://developers.openai.com/blog/custom-code-review-rules-for-codex).
+  and [Codex repository documentation](https://github.com/openai/codex).
 - Anthropic: [Claude Code memory and AGENTS.md](https://code.claude.com/docs/en/memory),
   [Claude Code Review](https://code.claude.com/docs/en/code-review).

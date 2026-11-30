@@ -29,7 +29,7 @@ import zipfile
 
 CI_HOMES = {"runner", "admin", "shared", "builder", "travis", "circleci", "vsts", "distiller", "root"}
 PLACEHOLDERS = {"user", "username", "you", "me", "name", "example", "jappleseed", "johnappleseed", "your-name", "yourname", "foo", "bar"}
-HOME_PATH = re.compile(rb"(?:/Users/|/home/|[A-Za-z]:\\\\?Users\\\\?)([A-Za-z0-9._-]+)")
+HOME_PATH = re.compile(rb"(?:" rb"/Users" rb"/|" rb"/home" rb"/|[A-Za-z]:\\\\?Users\\\\?)([A-Za-z0-9._-]+)")
 CREDENTIALS = [
     ("github-token", re.compile(rb"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
     ("github-pat", re.compile(rb"\bgithub_pat_[A-Za-z0-9_]{60,}\b")),

@@ -1,3 +1,3 @@
-skills/swiftpm-docs/templates/*.tpl linguist-documentation
-skills/swiftpm-docs/templates/*.md.tpl linguist-language=Markdown
-skills/swiftpm-docs/templates/*.yml.tpl linguist-language=YAML
+plugins/swift-lang-pm/skills/swiftpm-docs/templates/*.tpl linguist-documentation
+plugins/swift-lang-pm/skills/swiftpm-docs/templates/*.md.tpl linguist-language=Markdown
+plugins/swift-lang-pm/skills/swiftpm-docs/templates/*.yml.tpl linguist-language=YAML

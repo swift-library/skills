@@ -4,14 +4,24 @@
     "name": "swift-library"
   },
   "metadata": {
-    "description": "Build and maintain Swift packages and Apple apps with agent skills in a single plugin.",
-    "version": "0.1.2"
+    "description": "Build and maintain Swift packages and Apple apps with agent skills.",
+    "version": "0.1.3"
   },
   "plugins": [
     {
-      "name": "swift-skills",
-      "description": "Build and maintain Swift packages and Apple apps with agent skills in a single plugin.",
-      "source": "./"
+      "name": "swift-lang-pm",
+      "description": "Develop Swift code and packages with guidance for concurrency, testing, interop, SwiftPM, and Xcode tools.",
+      "source": "./plugins/swift-lang-pm"
+    },
+    {
+      "name": "apple-app-ui",
+      "description": "Build Apple app interfaces, persistence, widgets, Live Activities, intents, and accessible design systems.",
+      "source": "./plugins/apple-app-ui"
+    },
+    {
+      "name": "apple-frameworks",
+      "description": "Implement Apple system frameworks for machine learning, media, spatial computing, connectivity, commerce, security, and more.",
+      "source": "./plugins/apple-frameworks"
     }
   ]
 }

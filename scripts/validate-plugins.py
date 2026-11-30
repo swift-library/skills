@@ -8,7 +8,9 @@ import re
 
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = "swift-skills"
+MARKETPLACE_NAME = "swift-skills"
+AUTHOR = "swift-library"
+CATEGORY = "Developer Tools"
 LICENSE = "Apache-2.0 WITH Swift-exception"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 IDENTITY = ("name", "version", "description", "author", "homepage", "repository",
@@ -22,75 +24,90 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_root_manifest(plugin):
-    """Check a root plugin.json against the Agent Plugins 1.0.0 manifest schema."""
-    require(isinstance(plugin, dict), "Root plugin must be a JSON object")
+def validate_manifest(plugin):
+    """Check plugin.json against the Agent Plugins 1.0.0 manifest schema."""
+    require(isinstance(plugin, dict), "Plugin manifest must be a JSON object")
     name = plugin.get("name")
     author = plugin.get("author", {})
     keywords = plugin.get("keywords", [])
     extensions = plugin.get("extensions", {})
-    require(plugin.get("$schema") == SCHEMA, "Root plugin must use the Agent Plugins 1.0.0 schema")
+    require(plugin.get("$schema") == SCHEMA, "Plugin must use the Agent Plugins 1.0.0 schema")
     require(isinstance(name, str) and len(name) <= 64 and PLUGIN_NAME.fullmatch(name),
-            "Root plugin name is not a valid Agent Plugins name")
+            "Plugin name is not a valid Agent Plugins name")
     require(set(plugin) <= {"$schema", "name", "author", "keywords", "extensions", *PLUGIN_STRINGS},
-            "Root plugin has fields outside the Agent Plugins schema")
+            "Plugin has fields outside the Agent Plugins schema")
     require(all(isinstance(plugin[key], str) for key in PLUGIN_STRINGS if key in plugin),
-            "Root plugin version, description, homepage, repository and license must be strings")
+            "Plugin version, description, homepage, repository and license must be strings")
     require(isinstance(author, dict) and set(author) <= {"name", "email", "url"}
             and all(isinstance(value, str) for value in author.values()),
-            "Root plugin author must hold only name, email and url strings")
+            "Plugin author must hold only name, email and url strings")
     require(isinstance(keywords, list) and all(isinstance(value, str) for value in keywords),
-            "Root plugin keywords must be a list of strings")
+            "Plugin keywords must be a list of strings")
     require(isinstance(extensions, dict)
             and all(isinstance(value, dict) for value in extensions.values()),
-            "Root plugin extensions must map each namespace to an object")
-    require(isinstance(extensions.get("com.openai", {}).get("interface"), dict),
-            "Root plugin must carry the Codex interface in extensions.com.openai")
+            "Plugin extensions must map each namespace to an object")
+    interface = extensions.get("com.openai", {}).get("interface")
+    require(isinstance(interface, dict), "Plugin must carry the Codex interface in extensions.com.openai")
+    require(all(isinstance(interface.get(key), str) and interface[key].strip()
+                for key in ("displayName", "shortDescription")),
+            "Codex interface must have a displayName and shortDescription")
+    require(interface.get("developerName") == AUTHOR and interface.get("category") == CATEGORY,
+            "Codex interface developerName or category differs")
 
 
 def validate(root):
     def read(path):
         return json.loads((root / path).read_text())
 
-    claude = read(".claude-plugin/plugin.json")
     marketplace = read(".claude-plugin/marketplace.json")
-    plugin = read("plugin.json")
-    validate_root_manifest(plugin)
     agents = read(".agents/plugins/marketplace.json")
     version = (root / "VERSION").read_text().strip()
     require(re.fullmatch(r"\d+\.\d+\.\d+", version), "Invalid plugin version")
-    description = claude["description"]
-    require(bool(description), "Missing plugin description")
-    for manifest in (claude, plugin):
-        require(manifest["name"] == NAME, "Unexpected plugin identity")
-        require(manifest["version"] == version, "Plugin versions differ")
-        require(manifest["description"] == description, "Plugin descriptions differ")
-    require(claude["license"] == LICENSE, "Claude plugin license differs from LICENSE.txt")
-    # Claude always discovers skills/ relative to the plugin root.
-    require("skills" not in claude, "Claude must use default skills/ discovery")
-    require({key: plugin[key] for key in IDENTITY if key in plugin} == claude,
-            "Claude plugin must mirror the root plugin identity")
-    require(marketplace["name"] == NAME, "Unexpected Claude marketplace identity")
+    require(marketplace["name"] == MARKETPLACE_NAME, "Unexpected Claude marketplace identity")
     require(marketplace["metadata"]["version"] == version, "Marketplace version differs")
-    require(marketplace["plugins"] == [{
-        "name": NAME, "description": description, "source": "./",
-    }], "Claude marketplace must publish one repository-root plugin")
-    require(agents["name"] == NAME, "Unexpected Codex marketplace identity")
-    require(agents["plugins"] == [{
-        "name": NAME,
-        "source": {
-            "source": "url",
-            "url": "https://github.com/swift-library/skills.git",
-            "ref": "master",
-        },
-        "policy": {"installation": "AVAILABLE", "authentication": "ON_USE"},
-        "category": "Developer Tools",
-    }], "Codex marketplace must publish one repository-root Git plugin")
-    directories = sorted(path for path in (root / "skills").iterdir() if path.is_dir())
-    require(bool(directories), "The collection has no skills")
-    for path in directories:
-        require((path / "SKILL.md").is_file(), f"Missing SKILL.md: {path.name}")
-    return [path.name for path in directories]
+    require(agents["name"] == MARKETPLACE_NAME, "Unexpected Codex marketplace identity")
+    for artifact in ("skills", "plugin.json", ".claude-plugin/plugin.json"):
+        require(not (root / artifact).exists(), f"Unexpected repository-root plugin artifact: {artifact}")
+
+    plugin_roots = sorted(path for path in (root / "plugins").iterdir() if path.is_dir())
+    require(bool(plugin_roots), "The collection has no plugins")
+    claude_entries, codex_entries, skills = [], [], {}
+    for path in plugin_roots:
+        name = path.name
+        plugin = read(path / "plugin.json")
+        claude = read(path / ".claude-plugin/plugin.json")
+        validate_manifest(plugin)
+        require(plugin["name"] == name, f"{name}: plugin identity must match its directory")
+        require(plugin.get("version") == version, f"{name}: plugin version differs from VERSION")
+        require(plugin.get("description", "").strip(), f"{name}: missing plugin description")
+        require(plugin.get("author", {}).get("name") == AUTHOR, f"{name}: plugin author differs")
+        require(plugin.get("license") == LICENSE, f"{name}: plugin license differs from LICENSE.txt")
+        require({key: plugin[key] for key in IDENTITY if key in plugin} == claude,
+                f"{name}: Claude plugin must mirror the portable plugin identity")
+
+        source = f"./plugins/{name}"
+        claude_entries.append({"name": name, "description": plugin["description"], "source": source})
+        codex_entries.append({
+            "name": name,
+            "source": {"source": "local", "path": source},
+            "policy": {"installation": "AVAILABLE", "authentication": "ON_USE"},
+            "category": CATEGORY,
+        })
+        directories = sorted(skill for skill in (path / "skills").iterdir() if skill.is_dir())
+        require(bool(directories), f"{name}: plugin has no skills")
+        for skill in directories:
+            require((skill / "SKILL.md").is_file(), f"{name}: missing SKILL.md for {skill.name}")
+            require(skill.name not in skills,
+                    f"Duplicate skill {skill.name}: {skills.get(skill.name)} and {name}")
+            skills[skill.name] = name
+
+    for host, manifest, expected in (("Claude", marketplace, claude_entries),
+                                     ("Codex", agents, codex_entries)):
+        entries = manifest["plugins"]
+        require(isinstance(entries, list) and len(entries) == len(expected)
+                and all(entry in entries for entry in expected),
+                f"{host} marketplace entries must match the plugin roots")
+    return sorted(skills)
 
 
 if __name__ == "__main__":

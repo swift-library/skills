@@ -12,7 +12,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILL = ROOT / "skills/swiftpm-docs"
+SKILL = ROOT / "plugins/swift-lang-pm/skills/swiftpm-docs"
 COMMAND = SKILL / "scripts/export_profile.py"
 MANIFEST = """// swift-tools-version: 6.2
 import PackageDescription
