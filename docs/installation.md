@@ -25,6 +25,8 @@ claude plugin update apple-frameworks@swift-skills
 
 ## Codex
 
+Requires Codex CLI 0.147.0 or later for the portable Agent Plugins manifest format.
+
 ```bash
 codex plugin marketplace add swift-library/skills --ref master
 codex plugin add swift-lang-pm@swift-skills

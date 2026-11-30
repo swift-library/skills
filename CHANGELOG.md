@@ -10,10 +10,13 @@
   plugin, refresh the marketplace, and install the plugins you use.
 - Skill directories now live at `plugins/<plugin>/skills/<skill>/`. Update
   direct links and any references that use the previous plugin namespace.
-- The SwiftPM documentation templates moved from `skills/swiftpm-docs/templates/`
-  to `plugins/swift-lang-pm/skills/swiftpm-docs/templates/`.
-  Update the downstream [package template publisher](https://github.com/swift-library/github-workflows#package-template-publication)
-  when adopting this release.
+- The SwiftPM documentation templates and exporter moved from
+  `skills/swiftpm-docs/` to `plugins/swift-lang-pm/skills/swiftpm-docs/`.
+  When adopting this release, update the exporter command argument in
+  `swift-library/.github`'s `MAINTENANCE.md` from
+  `skills/swiftpm-docs/scripts/export_profile.py` to
+  `plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py` for the
+  downstream [package template publisher](https://github.com/swift-library/github-workflows#package-template-publication).
 
 ## 0.1.2
 

@@ -31,10 +31,15 @@ is established by review and tests, not inferred from comparing version
 numbers.
 
 The SwiftPM template sources live in
-[`plugins/swift-lang-pm/skills/swiftpm-docs/templates/`](../../plugins/swift-lang-pm/skills/swiftpm-docs/templates/).
+[`plugins/swift-lang-pm/skills/swiftpm-docs/templates/`](../../plugins/swift-lang-pm/skills/swiftpm-docs/templates/),
+exported by
+[`plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py`](../../plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py).
 The downstream [package template publisher](https://github.com/swift-library/github-workflows#package-template-publication)
 gets its exporter command from the
-[`template-composition` declaration](https://github.com/swift-library/.github/blob/master/MAINTENANCE.md#package-template).
+[`template-composition` declaration](https://github.com/swift-library/.github/blob/master/MAINTENANCE.md#package-template);
+when adopting `0.1.3`, update its exporter argument in `swift-library/.github`'s
+`MAINTENANCE.md` from `skills/swiftpm-docs/scripts/export_profile.py` to
+`plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py`.
 
 ## Dependencies and Verified Combinations
 
