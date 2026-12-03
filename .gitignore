@@ -11,5 +11,5 @@ __pycache__/
 *.py[cod]
 /.agent/*
 !/.agent/instructions/
-!/.agent/agents.json
+!/.agent/agents.yaml
 !/.agent/agents.resolved
