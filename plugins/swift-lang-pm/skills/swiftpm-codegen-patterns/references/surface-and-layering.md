@@ -27,9 +27,11 @@ Runtime (0 third-party deps: transport protocol, framing, cancellation, JSON val
   compile generated files prevents unnecessary plugin runs on pure runtime or
   transport edits.
 
-## Separating Stable And Experimental Surfaces
+## Separating Stable And Experimental Surfaces (When Upstream Splits Them)
 
-Choose one of two explicit isolation mechanisms:
+Skip multi-surface layering when the upstream spec publishes a single uniform
+API. When the upstream splits stability tiers or exposes hundreds of endpoints,
+choose one of two explicit isolation mechanisms:
 
 1. **Nested namespaces (`Stable` / `Experimental`)** — best when both surfaces
    are moderately sized and consumers may negotiate experimental capabilities at
@@ -47,10 +49,12 @@ Choose one of two explicit isolation mechanisms:
      slice files or facades behind `#if`.
    - Provide an aggregate `Full` trait for consumers and CI compilation gates.
 
-## Method Adoption Manifest (`method-adoption.json`)
+## Method Adoption Manifest (`method-adoption.json`, For Operation Catalogs)
 
-Every upstream request, notification, or operation must appear in a checked-in
-adoption manifest with an explicit classification:
+When the upstream specification defines RPC methods or service operations,
+declare every upstream request, notification, or operation in a checked-in
+adoption manifest with an explicit classification (omit this manifest for pure
+data-model schemas or compliance fixture suites that have no operation catalog):
 
 | `binding` value | Meaning |
 | --- | --- |

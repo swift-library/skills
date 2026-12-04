@@ -13,11 +13,11 @@ bindings, or conformance fixtures derive from an upstream specification
 suites) with reproducible generation and zero drift:
 
 ```text
-Vendor/<Spec>/ (byte-exact upstream snapshot + lockfile + SHA-256 manifest)
-  -> Adoption & surface contract (stable/experimental + method-adoption.json)
+Vendor/<Spec>/ or Tests/Fixtures.lock.json (byte-exact upstream snapshot + lockfile + SHA-256)
+  -> Conditional surface & adoption contract (Stable/Experimental or traits, method-adoption.json)
     -> Deterministic generator (_*GeneratorCore + executable tool + build/command plugin)
       -> Zero-dependency Runtime + generated Protocol / Client / Server targets
-        -> CI drift gates (scripts/check-spec + scripts/check-generation)
+        -> CI drift gates (scripts/check-spec + scripts/check-generation + golden/wire tests)
 ```
 
 ## When To Use
@@ -64,14 +64,25 @@ Inspect in this order before designing or changing generated code:
 
 1. **Lock the upstream artifact first.** Store upstream specification files
    byte-for-byte under `Vendor/<Spec>/` (or fixture archives in
-   `Tests/Fixtures.lock.json`) with a lockfile recording upstream repository,
-   immutable commit SHA, tag/version, and per-file SHA-256 digests, plus
-   upstream license/notice files. Never hand-edit vendored snapshots.
-2. **Define surfaces and 100% adoption accounting.** Separate `Stable` and
-   `Experimental` surfaces (namespaces or SwiftPM traits) and declare every
-   upstream operation in `method-adoption.json` (`generated`, `manual`,
-   `runtime`, or `excluded`) so upstream upgrades fail loudly when new methods
-   appear.
+   `Tests/Fixtures.lock.json`) with a lockfile matching the upstream source kind:
+   - Git-hosted specs or compliance suites: upstream repository, immutable
+     40-char commit SHA, release tag (when published), and per-file or archive
+     SHA-256 digests.
+   - Non-Git release archives or versioned OpenAPI documents: canonical source
+     URL, upstream version/release identifier, archive SHA-256 (when extracted),
+     and per-file SHA-256 digests.
+   Include verbatim upstream license/notice files and never hand-edit vendored
+   snapshots.
+2. **Define surfaces and adoption accounting when applicable.** Match the
+   contract to the upstream shape instead of adding unused ceremony:
+   - Separate `Stable` and `Experimental` surfaces (namespaces or SwiftPM
+     traits) when upstream splits stability tiers or requires sliceable builds.
+   - Declare 100% of upstream operations in `method-adoption.json`
+     (`generated`, `manual`, `runtime`, or `excluded`) when upstream defines
+     RPC methods or service operations so upgrades fail loudly on new methods.
+   - For pure data-model schemas or compliance fixture locks without an
+     operation catalog, omit `method-adoption.json` and enforce schema/fixture
+     coverage in tests.
 3. **Layer runtime, generated, and transport targets.** Keep `Runtime`
    (transport protocols, framing, cancellation, JSON value/error primitives)
    free of third-party dependencies when feasible. Attach build-tool codegen
@@ -85,12 +96,16 @@ Inspect in this order before designing or changing generated code:
    dependencies with `.when(platforms: [.macOS, .linux, .windows])` when
    targeting iOS/tvOS/watchOS/visionOS. Pin third-party generator packages with
    `exact:` so consumers produce the reviewed Swift source.
-6. **Add two independent drift gates.**
-   - `scripts/check-spec`: verifies lockfile schema, commit/tag format, file
-     lists, SHA-256 digests, and 100% adoption coverage against vendored specs.
+6. **Add two independent drift gates covering both signatures and behavior.**
+   - `scripts/check-spec`: verifies lockfile schema, provenance fields for the
+     source kind, exact file lists, SHA-256 digests, and (when present) 100%
+     adoption coverage against vendored specs.
    - `scripts/check-generation`: runs generator unit tests, generates twice into
      fresh directories and asserts byte-identical output (`diff -ru`), and
-     verifies checked-in `api-inventory.json` or compile-regression fixtures.
+     catches both API-surface and emitted-body drift via **either** (a) byte-for-
+     byte diff against checked-in command-plugin outputs **or** (b) checked-in
+     `api-inventory.json` diff paired with golden emission snapshot tests and
+     wire round-trip / compile-regression tests.
 7. **Test wire semantics on both Apple and Linux toolchains.** Cover round-trip
    JSON encoding/decoding, unknown-case preservation, boolean vs integer
    bridging, and numeric precision without assuming Darwin-only `Foundation`
@@ -113,15 +128,19 @@ Load only the reference needed for the current decision:
   cross-compilation, external generator `exact:` pinning, and multi-file output.
 - [references/drift-checks-and-portability.md](references/drift-checks-and-portability.md):
   `scripts/check-spec`, `scripts/check-generation`, `api-inventory.json`,
-  regression compilation harnesses, and Linux `swift-corelibs-foundation`
-  portability pitfalls.
+  golden emission and compile-regression checks, and Linux
+  `swift-corelibs-foundation` portability pitfalls.
+- [references/eval-fixtures.md](references/eval-fixtures.md): behavioral eval
+  fixtures for conditional workflows, drift gates, Linux portability, and skill
+  boundaries.
 
 ## Decision Rules
 
 - Do not hand-maintain large wire model catalogs when a machine-readable
   upstream schema or OpenAPI spec exists; generate them deterministically.
 - Never silently drop or skip new upstream operations during a spec upgrade;
-  every operation must be explicitly classified in the adoption manifest.
+  when an upstream spec defines operations, classify every one explicitly in
+  the adoption manifest (or slice configuration).
 - Keep `Vendor/` snapshots unmodified. Record local patches or schema workarounds
   in generator planning rules or documented overlays, never by mutating locked
   upstream files.
@@ -129,21 +148,23 @@ Load only the reference needed for the current decision:
   JSON/YAML schemas so the generator compiles fast and stays immune to heavy
   host-tool dependency graphs.
 - Never check generated build-tool outputs into `Sources/` when a `.buildTool()`
-  plugin already emits them into `context.pluginWorkDirectoryURL`; check in a
-  compact deterministic `api-inventory.json` (or generated slice manifest) so
-  API diffs remain reviewable in Git.
-- Treat `Bool` vs `Int` and `Double` vs `Decimal` explicitly in generic JSON
-  value types; do not rely on Darwin `NSNumber` or `NSDictionary.isEqual`
-  semantics on Linux.
+  plugin already emits them into `context.pluginWorkDirectoryURL`; pair a
+  checked-in deterministic `api-inventory.json` (for signature diffs) with
+  golden emission and wire round-trip tests (for emitted body behavior).
+- Prefer typed `Codable` (`singleValueContainer()`) for runtime JSON value
+  enums, and treat `Bool` vs `Int` and `Double` vs `Decimal` explicitly; do not
+  rely on Darwin `NSNumber` or `NSDictionary.isEqual` semantics on Linux.
 
 ## Validation Rules
 
 Run and report these checks before concluding codegen changes:
 
 1. `scripts/check-spec` passes with zero digest, file-list, or adoption drift.
-2. `scripts/check-generation` passes: generator unit tests green, two fresh
-   generation runs byte-identical (`diff -ru`), and inventory/regression output
-   matches checked-in truth.
+2. `scripts/check-generation` passes: generator unit tests (including golden
+   emission assertions when build-tool outputs are not checked in) are green,
+   two fresh generation runs are byte-identical (`diff -ru`), checked-in
+   `api-inventory.json` or generated files match, and wire/compile-regression
+   checks cover emitted behavior.
 3. Full package build and tests pass (`swift test`), plus any declared cross-
    platform build (iOS simulator/device SDK and Linux Swift container when
    supported).
@@ -169,8 +190,9 @@ and Linux portability hazards.
 
 ## Failure / Uncertainty Handling
 
-- If the upstream specification lacks an immutable commit SHA or release tag,
-  flag provenance as incomplete and obtain an exact upstream revision before
+- If a Git-hosted upstream lacks an immutable commit SHA (or a non-Git release
+  archive lacks a versioned source URL and archive/file SHA-256), flag
+  provenance as incomplete and obtain an exact immutable artifact before
   generating code.
 - If an upstream schema contains constructs the generator cannot represent
   safely, classify affected operations explicitly (`manual` or `excluded` with

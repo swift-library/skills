@@ -15,5 +15,8 @@ Load only the reference matching the decision at hand:
   cross-compilation, external generator `exact:` pinning, and multi-file output.
 - [drift-checks-and-portability.md](drift-checks-and-portability.md):
   `scripts/check-spec`, `scripts/check-generation`, `api-inventory.json`,
-  compile-regression harnesses, CI wiring, and verified Linux
+  golden emission and compile-regression checks, CI wiring, and verified Linux
   `swift-corelibs-foundation` JSON/number/boolean portability traps.
+- [eval-fixtures.md](eval-fixtures.md): Behavioral eval fixtures covering
+  multi-surface JSON-RPC, non-Git OpenAPI archives, compliance fixture locks,
+  body-only drift detection, Linux portability, and adjacent skill boundaries.

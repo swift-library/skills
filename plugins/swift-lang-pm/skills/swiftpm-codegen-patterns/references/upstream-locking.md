@@ -91,13 +91,18 @@ Pin a full 40-character commit SHA and archive SHA-256 in
 
 ## Upstream Upgrade Checklist
 
-1. Fetch the new upstream release tag and record its exact 40-char commit SHA.
-2. Replace files under `Vendor/<Spec>/` verbatim and regenerate sorted
-   `*.manifest.sha256` and `upstream.lock.json` / `spec.lock.json`.
+1. Fetch the new upstream artifact and record its immutable provenance:
+   40-char commit SHA + release tag (for Git-hosted specs/fixtures) or
+   canonical source URL + version + archive SHA-256 (for non-Git releases).
+2. Replace files under `Vendor/<Spec>/` (or update `Tests/Fixtures.lock.json`)
+   verbatim and regenerate sorted `*.manifest.sha256` and
+   `upstream.lock.json` / `spec.lock.json`.
 3. Retain or update upstream `LICENSE` / `NOTICE` files if upstream licensing
    changed.
-4. Run `scripts/check-spec` immediately: let it fail loudly on every newly
-   added, renamed, or removed upstream operation.
-5. Classify every delta in `method-adoption.json` (or slice configuration),
-   update generator rules and tests, refresh `api-inventory.json`, and run
+4. Run `scripts/check-spec` immediately: let it fail loudly on digest drift or
+   newly added, renamed, or removed upstream operations (when an adoption
+   manifest applies).
+5. Classify every delta in `method-adoption.json` (or slice configuration /
+   conformance tests), update generator rules and golden/wire tests, refresh
+   `api-inventory.json` (or checked-in generated files), and run
    `scripts/check-spec`, `scripts/check-generation`, and `swift test`.
