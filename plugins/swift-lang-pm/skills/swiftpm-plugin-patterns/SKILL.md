@@ -1,6 +1,6 @@
 ---
 name: swiftpm-plugin-patterns
-description: SwiftPM command/build tool plugin design and debugging, including executable tool/core targets, context.tool(named:), generated sources, SwiftSyntax and host-tool build failures. Not for ordinary package graphs or standalone macro implementation.
+description: SwiftPM command/build tool plugin design and debugging, including executable tool/core targets, context.tool(named:), SwiftSyntax, and host-tool build failures. Not for ordinary package graphs, upstream spec-locked SDK codegen pipelines, or standalone macro implementation.
 ---
 
 # SwiftPM Plugin Patterns
@@ -23,7 +23,8 @@ discovery, and business logic.
 
 - Designing a command plugin or build tool plugin.
 - Moving plugin logic into an executable tool and internal core target.
-- Adding generated sources, generated hosts, bridge code, or discovery tools.
+- Wiring plugin `buildCommand` / `prebuildCommand` inputs, outputs, permissions,
+  discovery tools, or bridge hosts.
 - Deciding where SwiftSyntax, SwiftParser, or custom scanners should live.
 - Debugging `context.tool(named:)`, host-tool builds, `Modules-tool`,
   `*-tool.build`, or `no such module` failures.
@@ -32,6 +33,10 @@ discovery, and business logic.
 
 ## When Not To Use
 
+- Do not use for upstream specification vendoring, SHA-256 lockfiles, API
+  surface or operation adoption manifests, or zero-drift SDK codegen pipelines
+  (handle plugin mechanics and host-tool failures here once those contracts are
+  defined).
 - Do not use for ordinary SwiftPM target graph design without plugins.
 - Do not use for app release packaging, signing, or notarization.
 - Do not use for macro implementation design unless the macro is part of a
