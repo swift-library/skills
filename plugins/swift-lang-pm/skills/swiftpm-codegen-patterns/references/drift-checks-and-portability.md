@@ -100,14 +100,16 @@ value types and wire tests:
        IDs matter and binary floats suffice): decode `decodeNil()`, `Bool`,
        `Int64`, `UInt64`, `Double`, `String`, array, and object in that order so
        `Int64.max` and `UInt64.max` never lose precision via `Double`.
-     - **Decimal-sensitive payloads** (schema validators, monetary/exact base-10
-       fields, or arbitrary decimal values): store `.decimal(Decimal)` (or a
-       lossless numeric token representation) and decode `Decimal.self` through
-       `singleValueContainer().decode(Decimal.self)` **before** falling back to
-       `Double` (taking advantage of Swift Foundation's distinct `Decimal`
-       decoding path rather than rounding through `Double` first). When parsing
-       untyped `JSONSerialization` trees, preserve `NSDecimalNumber` / `Decimal`
-       before integer or `Double` extraction.
+     - **Exact base-10 / arbitrary-precision contracts** (schema validators,
+       monetary fields, or lossless decimal numbers): do **not** fall back from
+       `Decimal` to `Double` (which silently rounds out-of-range or
+       high-precision values when `JSONDecoder` throws), and do **not** rely on
+       untyped `JSONSerialization` (whose `swift-corelibs-foundation`
+       implementation converts fractional values to `Double` before returning
+       them). Either decode with `singleValueContainer().decode(Decimal.self)`
+       and **reject** numbers outside `Decimal`'s representable range/precision,
+       or parse JSON directly into a lossless raw numeric token representation
+       when arbitrary-precision JSON numbers must round-trip unchanged.
 3. **Equality on nested Swift containers**:
    - Do not call `NSDictionary.isEqual(_:)` or `NSArray.isEqual(_:)` on bridged
      nested Swift value dictionaries/arrays on Linux. Implement explicit
@@ -115,6 +117,8 @@ value types and wire tests:
 4. **Testing on Linux**:
    - Include dedicated unit tests covering `true`, `false`, `0`, `1`,
      `Int64.max`, `UInt64.max`, negative floats, empty arrays/objects, deeply
-     nested equality, and (when decimal precision is part of the contract)
-     high-precision fractional decimals such as `0.1`, `0.3`, and
-     `12345678901234567890.123456789`, and execute them in Linux CI.
+     nested equality, and (when an exact decimal contract applies) both ordinary
+     base-10 fractions (`0.1`, `0.3`), values exceeding `Double`'s 53-bit
+     significand (`12345678901234567890.123456789`), and range/precision-limit
+     inputs verifying rejection or lossless token preservation; execute them in
+     Linux CI.

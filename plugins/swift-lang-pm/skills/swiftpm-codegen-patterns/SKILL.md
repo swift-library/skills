@@ -172,9 +172,11 @@ Load only the reference needed for the current decision:
   golden emission and wire round-trip tests.
 - Prefer typed `Codable` (`singleValueContainer()`) for runtime JSON value
   enums, choosing an explicit numeric contract (`Int64`/`UInt64`/`Double` for
-  IEEE-754 wire payloads, or `Decimal` decoded via `decode(Decimal.self)`
-  before `Double` when exact base-10 precision is required); do not rely on
-  Darwin `NSNumber` or `NSDictionary.isEqual` semantics on Linux.
+  IEEE-754 wire payloads; `Decimal` via `decode(Decimal.self)` that rejects
+  unrepresentable values without falling back to `Double`, or a lossless raw
+  numeric token parser for arbitrary-precision base-10 contracts); do not rely
+  on Darwin `NSNumber`, untyped `JSONSerialization` for exact decimals, or
+  `NSDictionary.isEqual` on Linux.
 
 ## Validation Rules
 

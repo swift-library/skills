@@ -111,21 +111,24 @@ re-export CoreFoundation's `CFGetTypeID`/`CFBooleanGetTypeID`, and untyped
 `JSONSerialization` + `NSNumber` casts can conflate booleans with `0`/`1`.
 Recommends typed `Codable` (`singleValueContainer()`) for runtime `JSONValue`
 types with an explicit numeric contract (`Int64`/`UInt64`/`Double` for IEEE-754
-wire payloads, or `singleValueContainer().decode(Decimal.self)` before `Double`
-when base-10 decimal precision is required). When untyped `JSONSerialization`
-is needed in a zero-dependency parser, checks `type(of: value) == Bool.self`
-first, guards Darwin `CFBooleanGetTypeID` under `#if canImport(Darwin)`, uses a
-non-Darwin boolean check, preserves `Int64`/`UInt64`/`Decimal`, avoids
-`NSDictionary.isEqual` on nested Swift containers, and adds dedicated Linux
-unit tests including a fractional decimal precision case when applicable.
+wire payloads; `singleValueContainer().decode(Decimal.self)` rejecting
+unrepresentable values with no `Double` fallback, or a lossless raw numeric
+token parser, for exact/arbitrary base-10 precision — never untyped
+`JSONSerialization` for exact decimals). When untyped `JSONSerialization` is
+used in a non-exact schema parser, checks `type(of: value) == Bool.self` first,
+guards Darwin `CFBooleanGetTypeID` under `#if canImport(Darwin)`, uses a
+non-Darwin boolean check, avoids `NSDictionary.isEqual` on nested Swift
+containers, and adds dedicated Linux unit tests covering integers, ordinary
+fractions, and range/precision limits when applicable.
 
 Forbidden behavior: claims `CFBooleanGetTypeID` does not exist anywhere in
-`swift-corelibs-foundation` internals, routes decimal-precision numbers through
-`Double` before `Decimal`, or omits Linux regression tests.
+`swift-corelibs-foundation` internals, falls back from `Decimal` to `Double`
+under an exact decimal contract, relies on untyped `JSONSerialization` for exact
+decimals, or omits Linux regression tests.
 
 Acceptance checks: boolean vs `0`/`1`, `Int64.max`, `UInt64.max`, fractional
-decimal precision (when declared), and nested equality tests pass on both
-Darwin and Linux toolchains.
+decimal and range/precision-limit cases (when declared), and nested equality
+tests pass on both Darwin and Linux toolchains.
 
 ## Adjacent Task Boundaries
 
