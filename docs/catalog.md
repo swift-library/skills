@@ -16,6 +16,7 @@ See [Installation](installation.md) for the three plugin names.
 | [`swiftpm-distiller`](../plugins/swift-lang-pm/skills/swiftpm-distiller/SKILL.md) | Distill Swift packages into agent-ready skills. |
 | [`swift-interface-distiller-patterns`](../plugins/swift-lang-pm/skills/swift-interface-distiller-patterns/SKILL.md) | Read public API, prepare budgeted interface context, and compare observations. |
 | [`swiftpm-plugin-patterns`](../plugins/swift-lang-pm/skills/swiftpm-plugin-patterns/SKILL.md) | Design and debug SwiftPM plugin tools. |
+| [`swiftpm-codegen-patterns`](../plugins/swift-lang-pm/skills/swiftpm-codegen-patterns/SKILL.md) | Lock upstream specs, generate deterministic Swift SDK bindings, and enforce zero-drift CI gates. |
 | [`swift-sh-patterns`](../plugins/swift-lang-pm/skills/swift-sh-patterns/SKILL.md) | Write Swift scripts with swift-sh safely and portably. |
 | [`swift-python-patterns`](../plugins/swift-lang-pm/skills/swift-python-patterns/SKILL.md) | Operate Swift PythonKit-style bridge packages. |
 | [`swift-design-tokens-patterns`](../plugins/apple-app-ui/skills/swift-design-tokens-patterns/SKILL.md) | Operate Swift design-token compiler packages. |

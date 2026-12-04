@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `swiftpm-codegen-patterns` to `swift-lang-pm` for upstream-locked
+  SwiftPM code generation, stable/experimental surfaces, method adoption
+  manifests, and zero-drift `check-spec` / `check-generation` CI gates.
+
 ## 0.1.3
 
 - The `swift-skills` marketplace publishes three plugins. Install

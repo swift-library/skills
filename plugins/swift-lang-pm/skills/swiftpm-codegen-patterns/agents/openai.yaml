@@ -1,0 +1,5 @@
+interface:
+  display_name: "SwiftPM Codegen Patterns"
+  short_description: "Upstream-locked SwiftPM codegen, SDK surfaces, and zero-drift CI gates"
+  brand_color: "#F05138"
+  default_prompt: "Use $swiftpm-codegen-patterns to design, implement or review upstream-locked SwiftPM code generation, Vendor/ SHA-256 lockfiles, stable/experimental surfaces, method adoption manifests, and zero-drift check-spec/check-generation CI gates."
