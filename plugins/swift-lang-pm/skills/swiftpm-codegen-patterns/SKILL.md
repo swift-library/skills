@@ -13,11 +13,16 @@ bindings, or conformance fixtures derive from an upstream specification
 suites) with reproducible generation and zero drift:
 
 ```text
-Vendor/<Spec>/ or Tests/Fixtures.lock.json (byte-exact upstream snapshot + lockfile + SHA-256)
-  -> Conditional surface & adoption contract (Stable/Experimental or traits, method-adoption.json)
-    -> Deterministic generator (_*GeneratorCore + executable tool + build/command plugin)
-      -> Zero-dependency Runtime + generated Protocol / Client / Server targets
-        -> CI drift gates (scripts/check-spec + scripts/check-generation + golden/wire tests)
+Fixture-only path:
+  Tests/Fixtures.lock.json (commit/URL + archive/file SHA-256)
+    -> Digest verification + conformance test suite
+
+Codegen SDK / protocol path:
+  Vendor/<Spec>/ (byte-exact upstream snapshot + lockfile + SHA-256)
+    -> Conditional surface & operation accounting (Stable/Experimental or traits; method-adoption.json or OpenAPI slice map)
+      -> Deterministic generator (_*GeneratorCore + executable tool + build/command plugin)
+        -> Zero-dependency Runtime + generated Protocol / Client / Server targets
+          -> CI drift gates (scripts/check-spec + scripts/check-generation)
 ```
 
 ## When To Use
@@ -62,8 +67,8 @@ Inspect in this order before designing or changing generated code:
 
 ## Workflow
 
-1. **Lock the upstream artifact first.** Store upstream specification files
-   byte-for-byte under `Vendor/<Spec>/` (or fixture archives in
+1. **Lock the upstream artifact first (all paths).** Store upstream specification
+   files byte-for-byte under `Vendor/<Spec>/` (or fixture archives in
    `Tests/Fixtures.lock.json`) with a lockfile matching the upstream source kind:
    - Git-hosted specs or compliance suites: upstream repository, immutable
      40-char commit SHA, release tag (when published), and per-file or archive
@@ -73,43 +78,56 @@ Inspect in this order before designing or changing generated code:
      and per-file SHA-256 digests.
    Include verbatim upstream license/notice files and never hand-edit vendored
    snapshots.
-2. **Define surfaces and adoption accounting when applicable.** Match the
-   contract to the upstream shape instead of adding unused ceremony:
+   - **Stop here for fixture-only compliance suites** (no generated Swift
+     sources): add digest verification (`scripts/check-spec` or fixture hash
+     checks) and conformance `swift test`, and skip Steps 2–6 below.
+2. **Define surfaces and operation accounting when applicable (codegen path).**
+   Match the contract to the upstream shape instead of adding unused ceremony:
    - Separate `Stable` and `Experimental` surfaces (namespaces or SwiftPM
      traits) when upstream splits stability tiers or requires sliceable builds.
-   - Declare 100% of upstream operations in `method-adoption.json`
-     (`generated`, `manual`, `runtime`, or `excluded`) when upstream defines
-     RPC methods or service operations so upgrades fail loudly on new methods.
-   - For pure data-model schemas or compliance fixture locks without an
-     operation catalog, omit `method-adoption.json` and enforce schema/fixture
-     coverage in tests.
-3. **Layer runtime, generated, and transport targets.** Keep `Runtime`
-   (transport protocols, framing, cancellation, JSON value/error primitives)
-   free of third-party dependencies when feasible. Attach build-tool codegen
-   only to the generated `Protocol` / `Client` / `Server` targets, and isolate
-   process/stdio targets for macOS/Linux so mobile targets compile cleanly.
-4. **Keep generator logic testable and deterministic.** Put parsing, planning,
-   and Swift emission inside a plain library target (`_*GeneratorCore`) covered
-   by unit tests. Sort declarations, enum cases, dictionary keys, and file
-   outputs; never emit timestamps, absolute paths, or random IDs.
-5. **Preserve cross-platform host builds.** Guard host-only generator tool
-   dependencies with `.when(platforms: [.macOS, .linux, .windows])` when
-   targeting iOS/tvOS/watchOS/visionOS. Pin third-party generator packages with
-   `exact:` so consumers produce the reviewed Swift source.
-6. **Add two independent drift gates covering both signatures and behavior.**
+   - Account for 100% of upstream operations using the mechanism matching the
+     spec family: `method-adoption.json` (`generated`, `manual`, `runtime`,
+     `excluded`) for JSON-RPC / bidirectional protocols, or checked-in
+     operation/slice selection config verified against every OpenAPI
+     `operationId` / `(path, method)` for OpenAPI services so upgrades fail
+     loudly on unmapped operations.
+   - For pure data-model schemas without an operation catalog, omit operation
+     manifests and enforce schema coverage in tests.
+3. **Layer runtime, generated, and transport targets (codegen path).** Keep
+   `Runtime` (transport protocols, framing, cancellation, JSON value/error
+   primitives) free of third-party dependencies when feasible. Attach
+   build-tool codegen only to the generated `Protocol` / `Client` / `Server`
+   targets, and isolate process/stdio targets for macOS/Linux so mobile targets
+   compile cleanly.
+4. **Keep generator logic testable and deterministic (codegen path).** Put
+   parsing, planning, and Swift emission inside a plain library target
+   (`_*GeneratorCore`) covered by unit tests. Sort declarations, enum cases,
+   dictionary keys, and file outputs; never emit timestamps, absolute paths, or
+   random IDs.
+5. **Preserve cross-platform host builds (codegen path).** Guard host-only
+   generator tool dependencies with `.when(platforms: [.macOS, .linux, .windows])`
+   when targeting iOS/tvOS/watchOS/visionOS. Pin third-party generator packages
+   with `exact:` so consumers produce the reviewed Swift source.
+6. **Add two independent drift gates (codegen path).**
    - `scripts/check-spec`: verifies lockfile schema, provenance fields for the
-     source kind, exact file lists, SHA-256 digests, and (when present) 100%
-     adoption coverage against vendored specs.
+     source kind, exact file lists, SHA-256 digests, and (when applicable) 100%
+     operation accounting (`method-adoption.json` or OpenAPI slice coverage).
    - `scripts/check-generation`: runs generator unit tests, generates twice into
      fresh directories and asserts byte-identical output (`diff -ru`), and
-     catches both API-surface and emitted-body drift via **either** (a) byte-for-
-     byte diff against checked-in command-plugin outputs **or** (b) checked-in
-     `api-inventory.json` diff paired with golden emission snapshot tests and
-     wire round-trip / compile-regression tests.
-7. **Test wire semantics on both Apple and Linux toolchains.** Cover round-trip
-   JSON encoding/decoding, unknown-case preservation, boolean vs integer
-   bridging, and numeric precision without assuming Darwin-only `Foundation`
-   behavior.
+     enforces reviewed output drift according to the generation mode:
+     - **Full emitted-output baseline**: diff fresh generation byte-for-byte
+       against checked-in `.command()` generated files, or compare SHA-256
+       digests of all emitted `.buildTool()` Swift files against a checked-in
+       generated-output manifest.
+     - **Signature inventory + targeted tests**: diff checked-in
+       `api-inventory.json` (proving public signature stability) paired with
+       golden emission snapshots and wire/compile-regression tests (covering
+       tested bodies; explicitly document that unhashed/untested body lines are
+       outside the drift gate).
+7. **Test wire and fixture semantics on both Apple and Linux toolchains.** Cover
+   round-trip JSON encoding/decoding, unknown-case preservation, boolean vs
+   integer bridging, integer and (when required) decimal precision without
+   assuming Darwin-only `Foundation` behavior.
 
 ## Reference Files To Consult
 
@@ -148,40 +166,49 @@ Load only the reference needed for the current decision:
   JSON/YAML schemas so the generator compiles fast and stays immune to heavy
   host-tool dependency graphs.
 - Never check generated build-tool outputs into `Sources/` when a `.buildTool()`
-  plugin already emits them into `context.pluginWorkDirectoryURL`; pair a
-  checked-in deterministic `api-inventory.json` (for signature diffs) with
-  golden emission and wire round-trip tests (for emitted body behavior).
+  plugin already emits them into `context.pluginWorkDirectoryURL`; use a
+  checked-in `api-inventory.json` (and, when strict body-level zero drift is
+  required, a checked-in SHA-256 manifest of all emitted Swift files) plus
+  golden emission and wire round-trip tests.
 - Prefer typed `Codable` (`singleValueContainer()`) for runtime JSON value
-  enums, and treat `Bool` vs `Int` and `Double` vs `Decimal` explicitly; do not
-  rely on Darwin `NSNumber` or `NSDictionary.isEqual` semantics on Linux.
+  enums, choosing an explicit numeric contract (`Int64`/`UInt64`/`Double` for
+  IEEE-754 wire payloads, or `Decimal` decoded via `decode(Decimal.self)`
+  before `Double` when exact base-10 precision is required); do not rely on
+  Darwin `NSNumber` or `NSDictionary.isEqual` semantics on Linux.
 
 ## Validation Rules
 
-Run and report these checks before concluding codegen changes:
+Run and report the checks matching the package path before concluding:
 
-1. `scripts/check-spec` passes with zero digest, file-list, or adoption drift.
-2. `scripts/check-generation` passes: generator unit tests (including golden
-   emission assertions when build-tool outputs are not checked in) are green,
-   two fresh generation runs are byte-identical (`diff -ru`), checked-in
-   `api-inventory.json` or generated files match, and wire/compile-regression
-   checks cover emitted behavior.
-3. Full package build and tests pass (`swift test`), plus any declared cross-
+1. **All paths**: upstream integrity check (`scripts/check-spec` or fixture
+   digest verification) passes with zero digest, file-list, or operation-
+   accounting drift.
+2. **Codegen path only**: `scripts/check-generation` passes — generator unit
+   tests green, two fresh generation runs byte-identical (`diff -ru`), and
+   configured output baseline matches (checked-in generated files or emitted
+   output SHA-256 manifest for full zero-drift; or `api-inventory.json` +
+   golden/wire tests with its coverage scope stated explicitly).
+3. **All paths**: full package build and tests pass (`swift test`, including
+   conformance suites for fixture-only packages), plus any declared cross-
    platform build (iOS simulator/device SDK and Linux Swift container when
    supported).
-4. If build-tool plugin execution fails on host-tool graphs or `SwiftSyntax`,
-   stop and hand off plugin graph diagnosis to `swiftpm-plugin-patterns`.
+4. **Plugin failures**: if build-tool plugin execution fails on host-tool
+   graphs or `SwiftSyntax`, stop and hand off plugin graph diagnosis to
+   `swiftpm-plugin-patterns`.
 
 ## Output Format
 
-For architecture/implementation work, report:
+For architecture/implementation work, report the items matching the selected path:
 
-1. Upstream lock layout (`Vendor/` files, lockfile schema, SHA-256 manifest).
-2. Target and surface layering (`Runtime`, generated targets, traits/namespaces,
-   platform-scoped transports).
-3. Generator topology and determinism guarantees (`_*GeneratorCore`, tool,
-   plugin/command, `codeGenerationHost`, external pins).
-4. Drift-gate commands (`scripts/check-spec`, `scripts/check-generation`) and
-   observed results.
+1. Upstream lock layout (`Vendor/` or `Tests/Fixtures.lock.json`, lockfile
+   schema, SHA-256 digests).
+2. Target and surface layering (codegen path: `Runtime`, generated targets,
+   traits/namespaces, operation accounting, platform-scoped transports).
+3. Generator topology and determinism guarantees (codegen path:
+   `_*GeneratorCore`, tool, plugin/command, `codeGenerationHost`, external pins).
+4. Verification commands (`scripts/check-spec` or fixture digest check,
+   `scripts/check-generation` when on the codegen path, and `swift test`) with
+   observed results and drift coverage limits.
 5. Residual risks or unverified platforms (e.g., Linux/iOS not run locally).
 
 For reviews/audits, list prioritized findings with `file:line` evidence covering

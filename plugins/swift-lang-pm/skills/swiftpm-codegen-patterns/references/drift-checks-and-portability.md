@@ -25,22 +25,24 @@ locked artifact kind:
    untracked edits).
 4. Recompute SHA-256 for every vendored spec/meta/fixture file and fail on any
    mismatch.
-5. When `method-adoption.json` is used (RPC or service-operation specs), parse
-   it and cross-check 100% of `(surface, side, method, kind)` keys against the
-   vendored schema and metadata files.
+5. When the upstream defines an operation catalog, cross-check 100% operation
+   accounting:
+   - JSON-RPC / bidirectional protocols: parse `method-adoption.json` and
+     verify 100% of `(surface, side, method, kind)` keys against the vendored
+     schema and metadata files.
+   - OpenAPI services: verify every upstream `operationId` (or `(path, method)`)
+     is either assigned to a configured slice/trait or explicitly listed as
+     excluded in the checked-in generation configuration.
 
-### 2. `scripts/check-generation` (Determinism + Surface + Behavioral Drift)
+### 2. `scripts/check-generation` (Determinism + Reviewed Output Baseline)
 
-Two-run determinism (`diff -ru`) proves **reproducibility**, and
-`api-inventory.json` catches **public signature drift**, but neither alone
-catches a deterministic change to generated encoding, decoding, or dispatch
-bodies whose signatures stay unchanged. Combine reproducibility with checked-in
-or behavioral emission checks:
+Skip this script for fixture-only compliance packages that do not generate
+Swift sources. For codegen packages, be explicit about what each check proves:
+two-run `diff -ru` proves **reproducibility**, and `api-inventory.json` proves
+**public signature stability**, NOT unchanged implementation bodies across all
+emitted files.
 
-1. Run generator unit tests (`swift test --filter <Spec>GeneratorTests`),
-   including golden emission snapshot assertions for critical generated bodies
-   (`Codable`, dispatch, unknown-case handling) when `.buildTool()` outputs are
-   not checked in.
+1. Run generator unit tests (`swift test --filter <Spec>GeneratorTests`).
 2. Invoke the generator executable twice into two fresh temporary directories
    under `.build/` (never into `Sources/`):
    ```sh
@@ -48,14 +50,22 @@ or behavioral emission checks:
    ```
    Any non-zero diff fails immediately, catching unsorted dictionaries or
    ambient environment leaks.
-3. Assert emitted output against checked-in truth:
-   - **Checked-in `.command()` plugin output**: run `diff -ru` between fresh
-     generation output and checked-in `Sources/<Target>/Generated/` files
-     (catches both signature and body drift directly).
-   - **`.buildTool()` plugin output**: diff freshly generated
-     `api-inventory.json` against checked-in `Vendor/<Spec>/api-inventory.json`
-     **and** run wire round-trip / behavioral regression tests against the
-     generated targets so body-only regressions cannot pass unnoticed.
+3. Choose and enforce the output baseline matching your drift guarantee:
+   - **Full emitted-output zero drift** (guarantees no unreviewed body or
+     signature change anywhere):
+     - Checked-in `.command()` output: run `diff -ru` between fresh output and
+       checked-in `Sources/<Target>/Generated/`.
+     - `.buildTool()` output (not checked into `Sources/`): compute sorted
+       SHA-256 digests of every freshly emitted `.swift` file and diff against a
+       checked-in `generated.manifest.sha256` alongside `api-inventory.json`.
+   - **Signature inventory + targeted behavioral coverage** (lighter review
+     footprint when full generated-file hash churn is undesirable):
+     - Diff freshly generated `api-inventory.json` against checked-in
+       `Vendor/<Spec>/api-inventory.json` AND run golden emission snapshot tests
+       plus wire round-trip tests against the generated targets.
+     - State the coverage boundary explicitly: this catches all public API
+       signature drift and regressions in covered golden/wire paths, but does
+       not prove zero body change outside those covered paths.
 4. For external generators (such as OpenAPI), compile and test a focused
    regression package in `.build/` using the exact resolved dependency versions
    from `Package.resolved` and assert generated decoding/encoding cases pass.
@@ -69,9 +79,9 @@ value types and wire tests:
 
 1. **Prefer typed `Codable` over untyped `JSONSerialization` + `NSNumber`**:
    - For runtime generic JSON value enums (`JSONValue`), decode through
-     `decoder.singleValueContainer()` checking `decodeNil()`, `Bool`, `Int64`,
-     `UInt64`, `Double`, `String`, array, and object in order. That avoids
-     Darwin/Linux `NSNumber` bridging discrepancies completely.
+     `decoder.singleValueContainer()` so Darwin/Linux `NSNumber` bridging
+     discrepancies are avoided altogether. Match the decoding order to the
+     package's numeric precision contract (see #2 below).
    - When untyped `JSONSerialization` is still used (for example inside a
      zero-dependency schema parser in `_*GeneratorCore`), note that `import
      Foundation` on Linux does **not** publicly re-export CoreFoundation's
@@ -83,17 +93,28 @@ value types and wire tests:
      explicitly (for example checking whether
      `JSONSerialization.data(withJSONObject: [number])` equals `[true]` or
      `[false]`) before integer or floating-point extraction.
-2. **Numeric precision**:
-   - Preserve exact integer widths (`Int64` / `UInt64` / `any BinaryInteger`)
-     and decimal values (`NSDecimalNumber` / `Decimal`) instead of routing all
-     JSON numbers through `Double`, which silently corrupts 64-bit IDs and
-     decimal precision.
+2. **Explicit numeric precision contract (integers and decimals)**:
+   - Choose and test one explicit numeric contract instead of routing all JSON
+     numbers through `Double`:
+     - **IEEE-754 wire payloads** (standard JSON-RPC where exact 64-bit integer
+       IDs matter and binary floats suffice): decode `decodeNil()`, `Bool`,
+       `Int64`, `UInt64`, `Double`, `String`, array, and object in that order so
+       `Int64.max` and `UInt64.max` never lose precision via `Double`.
+     - **Decimal-sensitive payloads** (schema validators, monetary/exact base-10
+       fields, or arbitrary decimal values): store `.decimal(Decimal)` (or a
+       lossless numeric token representation) and decode `Decimal.self` through
+       `singleValueContainer().decode(Decimal.self)` **before** falling back to
+       `Double` (taking advantage of Swift Foundation's distinct `Decimal`
+       decoding path rather than rounding through `Double` first). When parsing
+       untyped `JSONSerialization` trees, preserve `NSDecimalNumber` / `Decimal`
+       before integer or `Double` extraction.
 3. **Equality on nested Swift containers**:
    - Do not call `NSDictionary.isEqual(_:)` or `NSArray.isEqual(_:)` on bridged
      nested Swift value dictionaries/arrays on Linux. Implement explicit
-     recursive `Equatable` on your own typed `JSONValue` enum (`null`, `bool`,
-     `int`, `double`, `string`, `array`, `object`) instead.
+     recursive `Equatable` on your own typed `JSONValue` enum instead.
 4. **Testing on Linux**:
-   - Include a dedicated unit test covering `true`, `false`, `0`, `1`,
-     `Int64.max`, `UInt64`, negative floats, empty arrays/objects, and deeply
-     nested equality in `RuntimeTests` and execute it in Linux CI.
+   - Include dedicated unit tests covering `true`, `false`, `0`, `1`,
+     `Int64.max`, `UInt64.max`, negative floats, empty arrays/objects, deeply
+     nested equality, and (when decimal precision is part of the contract)
+     high-precision fractional decimals such as `0.1`, `0.3`, and
+     `12345678901234567890.123456789`, and execute them in Linux CI.

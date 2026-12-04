@@ -49,12 +49,16 @@ choose one of two explicit isolation mechanisms:
      slice files or facades behind `#if`.
    - Provide an aggregate `Full` trait for consumers and CI compilation gates.
 
-## Method Adoption Manifest (`method-adoption.json`, For Operation Catalogs)
+## Operation Accounting (For Operation Catalogs)
 
-When the upstream specification defines RPC methods or service operations,
-declare every upstream request, notification, or operation in a checked-in
-adoption manifest with an explicit classification (omit this manifest for pure
+When the upstream specification defines operations, account for 100% of them
+using the mechanism matching the spec family (omit operation manifests for pure
 data-model schemas or compliance fixture suites that have no operation catalog):
+
+### A. JSON-RPC / Bidirectional Protocols (`method-adoption.json`)
+
+Declare every upstream request or notification in a checked-in adoption
+manifest with an explicit classification:
 
 | `binding` value | Meaning |
 | --- | --- |
@@ -71,5 +75,15 @@ Enforce in `scripts/check-spec` that:
   from the vendored schema and metadata files (`missing == []` and
   `extra == []`).
 
-This turns silent API drift during upstream upgrades into an immediate CI
-failure.
+### B. OpenAPI Service Specs (Checked-In Slice / Filter Configuration)
+
+For large OpenAPI specs with hundreds of endpoints, map every upstream
+`operationId` (or `(path, method)` / tag group) in the checked-in generation
+configuration (for example `openapi-generation.json` slice definitions plus an
+explicit exclusions list with rationale) instead of fabricating a JSON-RPC
+`method-adoption.json`. Enforce in `scripts/check-spec` that newly added or
+removed OpenAPI operations fail loudly until assigned to a slice/trait or
+explicitly excluded.
+
+Both mechanisms turn silent API drift during upstream upgrades into an
+immediate CI failure.

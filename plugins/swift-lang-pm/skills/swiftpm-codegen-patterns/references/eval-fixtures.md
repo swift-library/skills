@@ -36,35 +36,44 @@ hundreds of endpoints using an external Swift OpenAPI generator."
 
 Expected behavior: locks canonical source URL, upstream version, archive
 SHA-256, and extracted file SHA-256 in `Vendor/<Spec>/spec.lock.json` without
-demanding a nonexistent Git commit SHA. Keeps overlays/selection rules in
-generator config instead of editing the vendored spec. Uses SwiftPM traits for
-sliceable build times, pins the external generator package with `exact:`, guards
-host-only tool dependencies with `codeGenerationHost`, and verifies generated
-behavior via a focused compile/decode regression harness in
+demanding a nonexistent Git commit SHA. Keeps overlays and 100% operation
+accounting in checked-in OpenAPI slice/filter configuration (assigning every
+upstream `operationId` / `(path, method)` to a slice/trait or explicit
+exclusion list verified by `scripts/check-spec`) instead of editing the
+vendored spec or fabricating a JSON-RPC `method-adoption.json`. Uses SwiftPM
+traits for sliceable build times, pins the external generator package with
+`exact:`, guards host-only tool dependencies with `codeGenerationHost`, and
+verifies generated behavior via a focused compile/decode regression harness in
 `scripts/check-generation`.
 
 Forbidden behavior: blocks on a missing Git commit SHA when the upstream is a
-versioned archive, invents an inapplicable JSON-RPC `method-adoption.json`, or
-uses a floating `from:` pin for the external generator.
+versioned archive, invents an inapplicable JSON-RPC `method-adoption.json`,
+silently leaves new OpenAPI operations unaccounted for, or uses a floating
+`from:` pin for the external generator.
 
-Acceptance checks: archive and extracted digests verify cleanly, trait slices
-and `Full` compile, and regression decode/encode checks cover generated bodies.
+Acceptance checks: archive and extracted digests verify cleanly, `scripts/check-spec`
+accounts for 100% of OpenAPI operations via slice/exclusion config, trait
+slices and `Full` compile, and regression decode/encode checks cover generated
+bodies.
 
 ## Compliance Test Suite Without Codegen Operations
 
 Input prompt: "Pin this standard's official GitHub compliance test suite so CI
 validates our parser against an immutable snapshot."
 
-Expected behavior: records repository URL, 40-char commit SHA, and archive
-SHA-256 in `Tests/Fixtures.lock.json`, verifies digests before running
-conformance tests, and omits inapplicable `Stable`/`Experimental` surfaces,
-`method-adoption.json`, and build-tool plugin targets.
+Expected behavior: routes directly to the fixture-only path — records
+repository URL, 40-char commit SHA, and archive SHA-256 in
+`Tests/Fixtures.lock.json`, verifies digests before running conformance tests,
+and omits inapplicable `Stable`/`Experimental` surfaces, operation manifests,
+build-tool plugin targets, and `scripts/check-generation`.
 
 Forbidden behavior: pulls a floating branch (`main`) in CI or forces empty
-protocol-generation scaffolding onto a pure compliance fixture lock.
+protocol-generation scaffolding or `scripts/check-generation` onto a pure
+compliance fixture lock.
 
 Acceptance checks: `Fixtures.lock.json` pins exact commit and archive SHA-256,
-and conformance tests fail loudly on digest mismatch.
+digest verification and conformance `swift test` pass, and no codegen targets
+or `scripts/check-generation` gate are required.
 
 ## Upstream Upgrade And Body-Only Generation Drift
 
@@ -74,19 +83,23 @@ Does `diff -ru` plus `api-inventory.json` guarantee zero drift?"
 
 Expected behavior: explains that two-run `diff -ru` proves determinism and
 `api-inventory.json` covers public API signatures, not emitted body logic.
-Requires pairing determinism checks with either checked-in generated file diffs
-(for `.command()` plugin output) or golden emission snapshot tests in
-`<Spec>GeneratorTests` plus wire round-trip/compile-regression tests. Also
-requires running `scripts/check-spec` so any newly added upstream operations fail
-loudly until classified.
+Distinguishes two options clearly: (a) for full emitted-output zero drift,
+compare all generated files byte-for-byte against checked-in `.command()`
+outputs or compare sorted SHA-256 digests of all emitted `.buildTool()` files
+against a checked-in `generated.manifest.sha256`; or (b) when keeping only
+`api-inventory.json` plus golden emission snapshots and wire round-trip tests,
+state the exact coverage limit explicitly (unhashed, untested bodies outside
+those tests are not proven drift-free). Also requires running
+`scripts/check-spec` so any newly added upstream operations fail loudly until
+classified.
 
-Forbidden behavior: claims `diff -ru` plus `api-inventory.json` alone catches
-deterministic body regressions, or silently ignores newly added upstream
-operations.
+Forbidden behavior: claims `diff -ru` plus `api-inventory.json` (or partial
+snapshot tests alone) guarantees zero body drift across unhashed generated
+files, or silently ignores newly added upstream operations.
 
-Acceptance checks: body-only generator changes trip either a checked-in diff, a
-golden emission test, or a wire behavioral regression test; unmapped operations
-fail `scripts/check-spec`.
+Acceptance checks: full-output baseline catches any body change deterministically,
+or targeted golden/wire tests state their exact coverage limit; unmapped
+operations fail `scripts/check-spec`.
 
 ## Linux Foundation JSON Portability Audit
 
@@ -97,18 +110,22 @@ Expected behavior: explains that `import Foundation` on Linux does not publicly
 re-export CoreFoundation's `CFGetTypeID`/`CFBooleanGetTypeID`, and untyped
 `JSONSerialization` + `NSNumber` casts can conflate booleans with `0`/`1`.
 Recommends typed `Codable` (`singleValueContainer()`) for runtime `JSONValue`
-types, and when untyped `JSONSerialization` is needed in a zero-dependency
-parser, checks `type(of: value) == Bool.self` first, guards Darwin
-`CFBooleanGetTypeID` under `#if canImport(Darwin)`, uses a non-Darwin boolean
-check, preserves `Int64`/`UInt64`/`Decimal`, avoids `NSDictionary.isEqual` on
-nested Swift containers, and adds dedicated Linux unit tests.
+types with an explicit numeric contract (`Int64`/`UInt64`/`Double` for IEEE-754
+wire payloads, or `singleValueContainer().decode(Decimal.self)` before `Double`
+when base-10 decimal precision is required). When untyped `JSONSerialization`
+is needed in a zero-dependency parser, checks `type(of: value) == Bool.self`
+first, guards Darwin `CFBooleanGetTypeID` under `#if canImport(Darwin)`, uses a
+non-Darwin boolean check, preserves `Int64`/`UInt64`/`Decimal`, avoids
+`NSDictionary.isEqual` on nested Swift containers, and adds dedicated Linux
+unit tests including a fractional decimal precision case when applicable.
 
 Forbidden behavior: claims `CFBooleanGetTypeID` does not exist anywhere in
-`swift-corelibs-foundation` internals, routes all JSON numbers through `Double`,
-or omits Linux regression tests.
+`swift-corelibs-foundation` internals, routes decimal-precision numbers through
+`Double` before `Decimal`, or omits Linux regression tests.
 
-Acceptance checks: boolean vs `0`/`1`, `Int64.max`, `UInt64.max`, and nested
-equality tests pass on both Darwin and Linux toolchains.
+Acceptance checks: boolean vs `0`/`1`, `Int64.max`, `UInt64.max`, fractional
+decimal precision (when declared), and nested equality tests pass on both
+Darwin and Linux toolchains.
 
 ## Adjacent Task Boundaries
 
