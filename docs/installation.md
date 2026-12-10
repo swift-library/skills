@@ -1,7 +1,7 @@
 # Installation
 
 The `swift-skills` marketplace publishes `swift-lang-pm`, `apple-app-ui`, and
-`apple-frameworks` for Claude Code and Codex. Install any combination, or
+`apple-frameworks` for Claude Code, Codex, and Cursor. Install any combination, or
 install all three for the full [skill catalog](catalog.md).
 
 ## Claude Code
@@ -42,6 +42,13 @@ codex plugin marketplace upgrade swift-skills
 
 Check the installed version afterward. Marketplace refresh and installed-plugin
 activation depend on the host version.
+
+## Cursor
+
+In Cursor's **Customize** page, go to **Plugins > Browse Marketplace** and
+choose **Add Marketplace > Import from GitHub**. Import
+`https://github.com/swift-library/skills` at **User** scope, then select the
+plugins you want to install from `swift-skills`.
 
 ## Other hosts and local authoring
 

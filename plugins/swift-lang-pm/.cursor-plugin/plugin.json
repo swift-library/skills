@@ -1,0 +1,10 @@
+{
+  "name": "swift-lang-pm",
+  "displayName": "Swift Language & Package Tools",
+  "version": "0.1.3",
+  "description": "Develop Swift code and packages with guidance for concurrency, testing, interop, SwiftPM, and Xcode tools.",
+  "author": {
+    "name": "swift-library"
+  },
+  "license": "Apache-2.0 WITH Swift-exception"
+}

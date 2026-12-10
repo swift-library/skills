@@ -108,8 +108,8 @@ skill lives in `plugins/<plugin>/skills/<skill>/`.
 
 [Skill authoring](docs/architecture/skill-authoring.md) defines the
 structure, trigger contract, and validation checklist for new or changed
-skills. The Claude and Codex marketplaces each publish the three plugins under
-`plugins/`. Run `scripts/check` before pushing. It validates both hosts' manifests,
+skills. The Claude Code, Codex, and Cursor marketplaces each list the three
+plugins under `plugins/`. Run `scripts/check` before pushing. It validates the host manifests,
 skill contracts, links, reference cycles, organization-neutral content,
 distribution regression tests, and documentation template exports, and reports
 host listing sizes. Use the

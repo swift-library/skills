@@ -11,6 +11,9 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 CLAUDE_MARKETPLACE = Path(".claude-plugin/marketplace.json")
 CODEX_MARKETPLACE = Path(".agents/plugins/marketplace.json")
+CURSOR_MARKETPLACE = Path(".cursor-plugin/marketplace.json")
+CURSOR_MANIFEST = Path(".cursor-plugin/plugin.json")
+PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", CURSOR_MANIFEST)
 LANGUAGE_PLUGIN = Path("plugins/swift-lang-pm")
 spec = importlib.util.spec_from_file_location("plugins", ROOT / "scripts/validate-plugins.py")
 plugins = importlib.util.module_from_spec(spec)
@@ -25,8 +28,8 @@ class PluginTests(unittest.TestCase):
         self.plugin_roots = sorted(path.relative_to(ROOT) for path in (ROOT / "plugins").iterdir()
                                    if path.is_dir())
         manifests = [path / manifest for path in self.plugin_roots
-                     for manifest in ("plugin.json", ".claude-plugin/plugin.json")]
-        for path in ("VERSION", CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, *manifests):
+                     for manifest in PLUGIN_MANIFESTS]
+        for path in ("VERSION", CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, CURSOR_MARKETPLACE, *manifests):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((ROOT / path).read_bytes())
@@ -60,7 +63,7 @@ class PluginTests(unittest.TestCase):
             plugins.validate(self.root)
 
     def test_marketplaces_require_each_plugin_exactly_once(self):
-        for marketplace in (CLAUDE_MARKETPLACE, CODEX_MARKETPLACE):
+        for marketplace in (CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, CURSOR_MARKETPLACE):
             target = self.root / marketplace
             original = target.read_text()
             for update in (lambda entries: entries.pop(), lambda entries: entries.append(entries[0])):
@@ -74,6 +77,29 @@ class PluginTests(unittest.TestCase):
         self.change(CODEX_MARKETPLACE,
                     lambda m: m["plugins"][0]["source"].update(path="./"))
         with self.assertRaisesRegex(ValueError, "Codex marketplace entries"):
+            plugins.validate(self.root)
+
+    def test_cursor_sources_must_point_to_matching_plugin_roots(self):
+        for source in ("./plugins/missing", "./plugins/apple-app-ui", "../plugins/swift-lang-pm"):
+            with self.subTest(source=source):
+                self.change(CURSOR_MARKETPLACE, lambda m: next(
+                    entry for entry in m["plugins"] if entry["name"] == LANGUAGE_PLUGIN.name
+                ).update(source=source))
+                with self.assertRaisesRegex(ValueError, "Cursor marketplace entries"):
+                    plugins.validate(self.root)
+
+    def test_cursor_sources_must_be_repository_relative(self):
+        self.change(CURSOR_MARKETPLACE, lambda m: m["metadata"].update(pluginRoot="./plugins"))
+        with self.assertRaisesRegex(ValueError, "Cursor marketplace sources must be repository-relative"):
+            plugins.validate(self.root)
+
+    def test_cursor_plugin_requires_a_top_level_display_name(self):
+        path = LANGUAGE_PLUGIN / CURSOR_MANIFEST
+        self.change(path, lambda m: m.update(interface={"displayName": m.pop("displayName")}))
+        with self.assertRaisesRegex(ValueError, "non-empty top-level displayName"):
+            plugins.validate(self.root)
+        self.change(path, lambda m: m.update(displayName="  "))
+        with self.assertRaisesRegex(ValueError, "non-empty top-level displayName"):
             plugins.validate(self.root)
 
     def test_portable_plugin_follows_the_agent_plugins_schema(self):
@@ -114,8 +140,8 @@ class PluginTests(unittest.TestCase):
 
     def test_versions_stay_in_sync(self):
         paths = [path / manifest for path in self.plugin_roots
-                 for manifest in ("plugin.json", ".claude-plugin/plugin.json")]
-        for path in (*paths, CLAUDE_MARKETPLACE):
+                 for manifest in PLUGIN_MANIFESTS]
+        for path in (*paths, CLAUDE_MARKETPLACE, CURSOR_MARKETPLACE):
             with self.subTest(path=path):
                 target = self.root / path
                 original = target.read_text()

@@ -34,10 +34,11 @@ references, templates, or scripts needed for the current task.
   one.
 - `agents/` is optional interface metadata for agent hosts. It is not
   the authoritative trigger or workflow source.
-- Each plugin root contains `.claude-plugin/plugin.json` for Claude Code and
-  `plugin.json` for Codex.
-- `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`
-  publish the plugin roots through the `swift-skills` marketplace.
+- Each plugin root contains `.claude-plugin/plugin.json` for Claude Code,
+  `plugin.json` for Codex, and `.cursor-plugin/plugin.json` for Cursor.
+- `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and
+  `.cursor-plugin/marketplace.json` list the plugin roots through the
+  `swift-skills` marketplace.
 
 ## Directory Shape
 
@@ -611,15 +612,16 @@ The `swift-skills` marketplace contains `swift-lang-pm`, `apple-app-ui`, and
 `apple-frameworks`. Marketplace sources point to `./plugins/<plugin>`. Claude
 Code reads each plugin's `.claude-plugin/plugin.json`. Codex reads the portable
 Agent Plugins `plugin.json` with the same identity fields and interface metadata
-under `extensions.com.openai`. Both hosts discover `skills/` relative to the
-plugin root. Keep each skill's runtime resources in its directory so it can
+under `extensions.com.openai`. Cursor reads `.cursor-plugin/plugin.json`, which
+includes a top-level `displayName`. All three hosts discover `skills/` relative
+to the plugin root. Keep each skill's runtime resources in its directory so it can
 load from a plugin or a direct installation.
 
 The version source and its mirrors follow the organization's
 [versioning standard](https://github.com/swift-library/.github/blob/master/VERSIONING.md#one-version-source);
 [Release](../reference/release.md) lists them for this repository.
 
-Run `scripts/check` for manifest and regression validation. For host checks,
+Run `scripts/check` for manifest and regression validation. For Claude Code and Codex checks,
 use isolated homes under the ignored `.build/` directory and confirm the real
 host configuration is unchanged afterward:
 
@@ -645,3 +647,9 @@ Run these commands from the candidate checkout. Compare the installed version
 and skill inventory for each plugin with its manifest and `skills/*/SKILL.md`
 files. Check for host loading errors. Check the published Git marketplace
 after merging and remove the isolated homes after verification.
+
+For Cursor, check the candidate layout with the
+[Cursor plugin template validator](https://github.com/cursor/plugin-template/blob/main/scripts/validate-template.mjs).
+To verify host loading, import the candidate Git repository into a test
+marketplace and compare the installed plugins with the native manifests and
+skill directories.

@@ -1,0 +1,10 @@
+{
+  "name": "apple-app-ui",
+  "displayName": "Apple App UI",
+  "version": "0.1.3",
+  "description": "Build Apple app interfaces, persistence, widgets, Live Activities, intents, and accessible design systems.",
+  "author": {
+    "name": "swift-library"
+  },
+  "license": "Apache-2.0 WITH Swift-exception"
+}

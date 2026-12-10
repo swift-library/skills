@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add native Cursor marketplace and plugin manifests for all three plugins.
 - Add `swiftpm-codegen-patterns` to `swift-lang-pm` for upstream-locked
   SwiftPM code generation, stable/experimental surfaces, method adoption
   manifests, and zero-drift `check-spec` / `check-generation` CI gates.

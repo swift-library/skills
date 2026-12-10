@@ -13,10 +13,7 @@ Read `README.md` first for the collection shape and authority model.
   [skill authoring](docs/architecture/skill-authoring.md#create--update-skill-loop)
   and update [discovery](docs/catalog.md).
 - For plugin distribution or versions, edit the plugin manifests
-  (`plugins/*/.claude-plugin/plugin.json`, `plugins/*/plugin.json`), the
-  marketplace manifests (`.claude-plugin/marketplace.json`,
-  `.agents/plugins/marketplace.json`) and `VERSION`. Follow
-  [release](docs/reference/release.md).
+  and marketplace manifests listed in [release](docs/reference/release.md).
 - For Swift package target-repository templates, edit
   `plugins/swift-lang-pm/skills/swiftpm-docs/templates/` with the owning profiles
   and rules. A template change merges here on its own. After a release, the organization's
