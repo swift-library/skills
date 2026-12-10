@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 WITH Swift-exception
-"""Validate whole-collection plugin distribution for Claude Code and Codex."""
+"""Validate whole-collection plugin distribution for Claude Code, Codex and Cursor."""
 
 import json
 from pathlib import Path
@@ -61,12 +61,23 @@ def validate(root):
 
     marketplace = read(".claude-plugin/marketplace.json")
     agents = read(".agents/plugins/marketplace.json")
+    cursor_marketplace = read(".cursor-plugin/marketplace.json")
     version = (root / "VERSION").read_text().strip()
     require(re.fullmatch(r"\d+\.\d+\.\d+", version), "Invalid plugin version")
     require(marketplace["name"] == MARKETPLACE_NAME, "Unexpected Claude marketplace identity")
     require(marketplace["metadata"]["version"] == version, "Marketplace version differs")
     require(agents["name"] == MARKETPLACE_NAME, "Unexpected Codex marketplace identity")
-    for artifact in ("skills", "plugin.json", ".claude-plugin/plugin.json"):
+    require(isinstance(cursor_marketplace, dict), "Cursor marketplace must be a JSON object")
+    require(cursor_marketplace.get("name") == MARKETPLACE_NAME, "Unexpected Cursor marketplace identity")
+    owner = cursor_marketplace.get("owner")
+    require(isinstance(owner, dict) and owner.get("name") == AUTHOR, "Cursor marketplace owner differs")
+    metadata = cursor_marketplace.get("metadata")
+    require(isinstance(metadata, dict), "Cursor marketplace must have metadata")
+    require(metadata.get("version") == version, "Cursor marketplace version differs from VERSION")
+    require(isinstance(metadata.get("description"), str) and metadata["description"].strip(),
+            "Cursor marketplace must have a description")
+    require("pluginRoot" not in metadata, "Cursor marketplace sources must be repository-relative")
+    for artifact in ("skills", "plugin.json", ".claude-plugin/plugin.json", ".cursor-plugin/plugin.json"):
         require(not (root / artifact).exists(), f"Unexpected repository-root plugin artifact: {artifact}")
 
     plugin_roots = sorted(path for path in (root / "plugins").iterdir() if path.is_dir())
@@ -76,6 +87,7 @@ def validate(root):
         name = path.name
         plugin = read(path / "plugin.json")
         claude = read(path / ".claude-plugin/plugin.json")
+        cursor = read(path / ".cursor-plugin/plugin.json")
         validate_manifest(plugin)
         require(plugin["name"] == name, f"{name}: plugin identity must match its directory")
         require(plugin.get("version") == version, f"{name}: plugin version differs from VERSION")
@@ -84,6 +96,13 @@ def validate(root):
         require(plugin.get("license") == LICENSE, f"{name}: plugin license differs from LICENSE.txt")
         require({key: plugin[key] for key in IDENTITY if key in plugin} == claude,
                 f"{name}: Claude plugin must mirror the portable plugin identity")
+        require(isinstance(cursor, dict), f"{name}: Cursor plugin must be a JSON object")
+        display_name = cursor.get("displayName")
+        require(isinstance(display_name, str) and display_name.strip(),
+                f"{name}: Cursor plugin must have a non-empty top-level displayName")
+        require(cursor.get("version") == version, f"{name}: Cursor plugin version differs from VERSION")
+        require(all(cursor.get(key) == plugin[key] for key in ("name", "description", "author", "license")),
+                f"{name}: Cursor plugin must mirror the portable plugin name, description, author and license")
 
         source = f"./plugins/{name}"
         claude_entries.append({"name": name, "description": plugin["description"], "source": source})
@@ -102,7 +121,8 @@ def validate(root):
             skills[skill.name] = name
 
     for host, manifest, expected in (("Claude", marketplace, claude_entries),
-                                     ("Codex", agents, codex_entries)):
+                                     ("Codex", agents, codex_entries),
+                                     ("Cursor", cursor_marketplace, claude_entries)):
         entries = manifest["plugins"]
         require(isinstance(entries, list) and len(entries) == len(expected)
                 and all(entry in entries for entry in expected),

@@ -1,0 +1,10 @@
+{
+  "name": "apple-frameworks",
+  "displayName": "Apple Frameworks",
+  "version": "0.1.3",
+  "description": "Implement Apple system frameworks for machine learning, media, spatial computing, connectivity, commerce, security, and more.",
+  "author": {
+    "name": "swift-library"
+  },
+  "license": "Apache-2.0 WITH Swift-exception"
+}
