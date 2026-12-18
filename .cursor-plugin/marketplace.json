@@ -22,6 +22,11 @@
       "name": "apple-frameworks",
       "description": "Implement Apple system frameworks for machine learning, media, spatial computing, connectivity, commerce, security, and more.",
       "source": "./plugins/apple-frameworks"
+    },
+    {
+      "name": "swift-library",
+      "description": "Use and maintain swift-library packages and CLI tools including swift-sh, SwiftDataWritable, swift-design-tokens, and swift-interface-distiller.",
+      "source": "./plugins/swift-library"
     }
   ]
 }

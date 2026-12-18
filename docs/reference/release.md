@@ -12,13 +12,13 @@ restate those rules.
 
 ## Components and Version Sources
 
-The `swift-skills` marketplace ships `swift-lang-pm`, `apple-app-ui`, and
-`apple-frameworks` as a single coordinated release. Claude Code, Codex, and Cursor
+The `swift-skills` marketplace ships `swift-lang-pm`, `apple-app-ui`,
+`apple-frameworks`, and `swift-library` as a single coordinated release. Claude Code, Codex, and Cursor
 discover skills from each plugin's `skills/` directory.
 
 | Shipped component | Version meaning | Version source | Mirrors and derived fields | Update and read-only check |
 | --- | --- | --- | --- | --- |
-| Three marketplace plugins | Collection release version in `X.Y.Z` form | Root [`VERSION`](../../VERSION) | `version` in each plugin's portable, Claude, and Cursor manifests under [`plugins/`](../../plugins/), plus `metadata.version` in the [Claude marketplace](../../.claude-plugin/marketplace.json) and [Cursor marketplace](../../.cursor-plugin/marketplace.json) | Update `VERSION` and its mirrors. Run `python3 -B scripts/validate-plugins.py` or `scripts/check`. |
+| Four marketplace plugins | Collection release version in `X.Y.Z` form | Root [`VERSION`](../../VERSION) | `version` in each plugin's portable, Claude, and Cursor manifests under [`plugins/`](../../plugins/), plus `metadata.version` in the [Claude marketplace](../../.claude-plugin/marketplace.json) and [Cursor marketplace](../../.cursor-plugin/marketplace.json) | Update `VERSION` and its mirrors. Run `python3 -B scripts/validate-plugins.py` or `scripts/check`. |
 
 ## Compatibility Surface
 
@@ -75,7 +75,7 @@ for installation checks.
 
 Publication follows the organization's
 [release procedure](https://github.com/swift-library/.github/blob/master/VERSIONING.md#release-procedure)
-with tag `vX.Y.Z` and message `skills X.Y.Z`. Publication requires an authorized
+with tag `X.Y.Z` and message `skills X.Y.Z`. Publication requires an authorized
 maintainer with tag and release write access. The repository has collection CI;
 a release workflow, automated acceptance receipts and release attachments are
 not established. The maintainer must resolve those manual steps before
@@ -102,7 +102,7 @@ record.
 | Version update and check | Update `VERSION` and the mirrors listed above. Run `scripts/check`. | Repository write access for updates and local read and execution access for checks |
 | Candidate validation and build | `scripts/check`; isolated host checks in [Plugin distribution](../architecture/skill-authoring.md#plugin-distribution); a collection release build is not established | Local execution access and the selected hosts |
 | Status and interrupted-run recovery | Inspect `git status`, the candidate commit and CI results; publication recovery follows VERSIONING | Repository read access; publication access for recovery |
-| Acceptance and publication | Manually review the candidate's check results and follow VERSIONING's release procedure with tag `vX.Y.Z` and message `skills X.Y.Z`; release automation is not established | Authorized maintainer with tag and release write access |
+| Acceptance and publication | Manually review the candidate's check results and follow VERSIONING's release procedure with tag `X.Y.Z` and message `skills X.Y.Z`; release automation is not established | Authorized maintainer with tag and release write access |
 | Cleanup | Manually inventory and remove the task's reproducible `.build/` outputs and isolated host homes after verification | Local filesystem access |
 
 The task owns its `.build/` check outputs, isolated host homes and exports.

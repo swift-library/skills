@@ -179,6 +179,33 @@ class ReleasePolicyTests(unittest.TestCase):
             self.assertEqual(release.pending_version(root, None), "2.0.0")
             self.assertEqual(release.pending_version(root, "3.0.0"), "3.0.0")
 
+    def test_ghes_remote_and_mixed_bare_semver_tags(self):
+        self.assertEqual(
+            release.parse_remote("git@git.example.internal:acme/swift-demo.git"),
+            ("git.example.internal", "acme", "swift-demo"),
+        )
+        self.assertEqual(
+            release.parse_remote("https://git.example.internal/acme/swift-demo.git"),
+            ("git.example.internal", "acme", "swift-demo"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Package.swift").write_text('// swift-tools-version: 6.1\nlet package = Package(platforms: [.macOS(.v14)])\n')
+            def git(repo, *args, **kwargs):
+                if args[:3] == ("remote", "get-url", "origin"):
+                    return "git@git.example.internal:acme/swift-demo.git"
+                if args[:2] == ("tag", "--list"):
+                    return "v0.1.0\n0.2.0"
+                if args[0] == "show":
+                    return '// swift-tools-version: 6.0\nlet package = Package(platforms: [.macOS(.v13)])\n'
+                return ""
+            stdout, stderr = io.StringIO(), io.StringIO()
+            argv = ["check_repo_facts.py", str(root), "--next-version", "0.3.0", "--breaking-floor-raise"]
+            with mock.patch.object(release, "git", side_effect=git), mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as status:
+                    release.main()
+            self.assertEqual(status.exception.code, 0, stdout.getvalue() + stderr.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

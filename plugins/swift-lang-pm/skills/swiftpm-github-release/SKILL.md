@@ -66,9 +66,12 @@ filename alone does not establish it. Other CI designs follow their own
 workflow declarations and configured required checks.
 
 Use the repository's VERSIONING, or the organization VERSIONING adopted through
-its own documentation and links. The package's release reference and
-declarations supply package facts; link adopted policy instead of copying it
-into a package checklist.
+its own documentation and links. In the SwiftPM ecosystem (matching `apple/*`,
+`swiftlang/*`, and the Swift Package Registry), new release tags default to
+bare SemVer `X.Y.Z` without a `v` prefix while preserving any previously
+published `vX.Y.Z` tags as immutable history. The package's release reference
+and declarations supply package facts; link adopted policy instead of copying
+it into a package checklist.
 
 ## Workflow
 

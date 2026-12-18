@@ -608,8 +608,8 @@ one organization's own product may name that product's repository.
 
 ## Plugin Distribution
 
-The `swift-skills` marketplace contains `swift-lang-pm`, `apple-app-ui`, and
-`apple-frameworks`. Marketplace sources point to `./plugins/<plugin>`. Claude
+The `swift-skills` marketplace contains `swift-lang-pm`, `apple-app-ui`,
+`apple-frameworks`, and `swift-library`. Marketplace sources point to `./plugins/<plugin>`. Claude
 Code reads each plugin's `.claude-plugin/plugin.json`. Codex reads the portable
 Agent Plugins `plugin.json` with the same identity fields and interface metadata
 under `extensions.com.openai`. Cursor reads `.cursor-plugin/plugin.json`, which
@@ -633,7 +633,7 @@ CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin validate .
 CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin marketplace add "$PWD"
 CODEX_HOME="$codex_test_home" codex plugin marketplace add "$PWD"
 CODEX_HOME="$codex_test_home" codex plugin list --available --json
-for plugin in swift-lang-pm apple-app-ui apple-frameworks; do
+for plugin in swift-lang-pm apple-app-ui apple-frameworks swift-library; do
   CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin validate "plugins/$plugin"
   CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin install "$plugin@swift-skills"
   CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin details "$plugin@swift-skills"

@@ -109,14 +109,16 @@ their paths through local environment variables.
 
 ## Tag And GitHub Release
 
-Use a versioned git tag and publish a GitHub release with the notarized zip and
-appcast when hosting updates through GitHub Releases.
+Use a versioned git tag matching the repository's `VERSIONING.md` (for Swift
+packages, bare SemVer `<version>`; otherwise the declared tag format) and
+publish a GitHub release with the notarized zip and appcast when hosting
+updates through GitHub Releases.
 
 ```bash
-git tag v<version>
-git push origin v<version>
+git tag -a <tag> -m "MyApp <version>"
+git push origin <tag>
 
-gh release create v<version> MyApp-<version>.zip appcast.xml \
+gh release create <tag> MyApp-<version>.zip appcast.xml \
   --title "MyApp <version>" \
   --notes-file CHANGELOG.md
 ```

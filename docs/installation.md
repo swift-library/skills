@@ -1,8 +1,9 @@
 # Installation
 
-The `swift-skills` marketplace publishes `swift-lang-pm`, `apple-app-ui`, and
-`apple-frameworks` for Claude Code, Codex, and Cursor. Install any combination, or
-install all three for the full [skill catalog](catalog.md).
+The `swift-skills` marketplace publishes `swift-lang-pm`, `apple-app-ui`,
+`apple-frameworks`, and `swift-library` for Claude Code, Codex, and Cursor.
+Install any combination, or install all four for the full
+[skill catalog](catalog.md).
 
 ## Claude Code
 
@@ -11,6 +12,7 @@ claude plugin marketplace add swift-library/skills
 claude plugin install swift-lang-pm@swift-skills
 claude plugin install apple-app-ui@swift-skills
 claude plugin install apple-frameworks@swift-skills
+claude plugin install swift-library@swift-skills
 ```
 
 Inside Claude Code, use `/plugin marketplace add` and `/plugin install` with
@@ -21,6 +23,7 @@ claude plugin marketplace update swift-skills
 claude plugin update swift-lang-pm@swift-skills
 claude plugin update apple-app-ui@swift-skills
 claude plugin update apple-frameworks@swift-skills
+claude plugin update swift-library@swift-skills
 ```
 
 ## Codex
@@ -32,6 +35,7 @@ codex plugin marketplace add swift-library/skills --ref master
 codex plugin add swift-lang-pm@swift-skills
 codex plugin add apple-app-ui@swift-skills
 codex plugin add apple-frameworks@swift-skills
+codex plugin add swift-library@swift-skills
 ```
 
 Restart Codex after installing. To refresh the marketplace:
