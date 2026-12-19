@@ -193,6 +193,28 @@ class ReadmeCheckTests(unittest.TestCase):
         self.assertEqual(commands, [["ls-remote", "--symref", "origin", "HEAD"],
                                     ["ls-remote", "--tags", "origin"]])
 
+    def test_bare_and_mixed_semver_tags_and_ghes_remote(self):
+        subprocess.run(["git", "-C", str(self.root), "remote", "set-url", "origin",
+                        "git@git.example.internal:example-owner/swift-example.git"], check=True)
+        def remote(root, *args):
+            if "--symref" in args:
+                return "ref: refs/heads/master\tHEAD\nabc\tHEAD"
+            return "\n".join([
+                "aaa\trefs/tags/v0.1.0",
+                "bbb\trefs/tags/0.2.0",
+                "ccc\trefs/tags/0.10.0",
+            ])
+        with mock.patch.object(readme_facts, "remote_output", side_effect=remote):
+            facts = readme_facts.collect(self.root)
+        self.assertEqual(facts["host"], "git.example.internal")
+        self.assertEqual(facts["owner"], "example-owner")
+        self.assertEqual(facts["name"], "swift-example")
+        self.assertEqual(facts["latest_tag"], "0.10.0")
+        self.assertEqual(
+            readme_facts.install(facts),
+            '.package(url: "https://git.example.internal/example-owner/swift-example.git", .upToNextMinor(from: "0.10.0")),',
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

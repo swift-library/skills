@@ -19,12 +19,13 @@ metadata is stale, refresh it before relying on its release identity. Toolchain
 and platform prerequisites come from the selected release's README and the
 tap's requirements.
 
-Alternatively, build a selected release through SwiftPM. `DISTILLER_TAG` and
-`TOOL_CHECKOUT` identify the release and its checkout:
+Alternatively, build a selected release through SwiftPM. `TOOL_REPO_URL`,
+`DISTILLER_TAG` and `TOOL_CHECKOUT` identify the source repository, release tag
+and local checkout:
 
 ```sh
 git clone --branch "$DISTILLER_TAG" --depth 1 \
-  https://github.com/swift-library/swift-interface-distiller.git "$TOOL_CHECKOUT"
+  "$TOOL_REPO_URL" "$TOOL_CHECKOUT"
 swift build --package-path "$TOOL_CHECKOUT" --build-system native \
   -c release --product interface-distiller
 "$TOOL_CHECKOUT/.build/release/interface-distiller" --version

@@ -27,6 +27,7 @@ Prints findings and notes separately; exits 1 only when findings exist.
 """
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -52,10 +53,23 @@ def git(repo, *args, check=True):
     return result.stdout.strip()
 
 
+def parse_remote(url):
+    match = re.match(r"^(?:https?://|ssh://(?:[^@]+@)?|git://)([^/:]+)(?::\d+)?/([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    if not match:
+        match = re.match(r"^(?:[^@]+@)?([^/:]+):([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    return (match.group(1), match.group(2), match.group(3)) if match else (None, None, None)
+
+
 def origin_slug(repo):
     url = git(repo, "remote", "get-url", "origin", check=False)
-    m = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$", url)
-    return (m.group(1), m.group(2)) if m else (None, None)
+    _, owner, name = parse_remote(url)
+    return (owner, name)
+
+
+def origin_host(repo):
+    url = git(repo, "remote", "get-url", "origin", check=False)
+    host, _, _ = parse_remote(url)
+    return host
 
 
 def default_branch(repo):
@@ -127,6 +141,7 @@ def main():
     repo = pathlib.Path(args.repo)
     findings = []
     notes = []
+    host = origin_host(repo)
     owner, name = origin_slug(repo)
     tags = set(git(repo, "tag", "--list", check=False).split())
     versions = {SEMVER.match(t).group(0).lstrip("v") for t in tags if SEMVER.match(t)}
@@ -135,7 +150,9 @@ def main():
     text = readme.read_text() if readme.exists() else ""
     code = "\n".join(re.findall(r"^```[^\n]*\n(.*?)^```", text, re.M | re.S))
     if name:
-        for m in re.finditer(r"github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?(?=[\s\"'`)/#]|$)", code):
+        hosts = {h for h in ("github.com", host) if h}
+        host_pattern = "|".join(re.escape(h) for h in sorted(hosts))
+        for m in re.finditer(rf"(?:{host_pattern})/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?(?=[\s\"'`)/#]|$)", code):
             if m.group(2).lower() == name.lower() and m.group(1).lower() != owner.lower():
                 findings.append(("install-owner", f"README.md code block: {m.group(0)} (origin is {owner}/{name})"))
     for m in re.finditer(r"\.package\(\s*url:\s*\"([^\"]+)\"[^)]*?(?:from|exact):\s*\"([^\"]+)\"", text, re.S):
@@ -213,7 +230,10 @@ def main():
 
     if args.live and owner:
         def gh(path, jq):
-            result = subprocess.run(["gh", "api", path, "--jq", jq], capture_output=True, text=True)
+            env = dict(os.environ)
+            if host and host != "github.com":
+                env["GH_HOST"] = host
+            result = subprocess.run(["gh", "api", path, "--jq", jq], capture_output=True, text=True, env=env)
             return result.stdout.strip() if result.returncode == 0 else None
 
         rendered = gh(f"repos/{owner}/{name}/readme", ".path")

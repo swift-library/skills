@@ -12,26 +12,43 @@ A member requires exactly two checks:
 
 | Check | Caller job | Purpose |
 | --- | --- | --- |
-| `policy / policy` | `policy` | Commit signatures, pull-request title and added-line rules. When `.github/release.json` exists, also the version declaration. |
-| `validate / result` | `validate` | The aggregate of every validation job the member declares. |
+| `policy / policy` | `policy` | Pull-request title and added-line rules (layered global bans plus position-scoped product terms, optional `FORBIDDEN_HOSTS`, and optional commit signature verification). When `.github/release.json` exists, also the version declaration. |
+| `validate / result` | `validate` | The aggregate of every validation job selected for the event. |
 
-Validation always runs formatting, tests and a release build. Platforms,
-documentation and the terminal demo run only when declared. Consumer packages,
-dependency-minimum builds, public-interface comparisons and post-release
-verification are not part of the contract; behavior belongs in the package's own
-tests.
+For pull requests and default-branch pushes, `configure` may apply fail-closed
+path-based job selection while keeping the single required check
+`validate / result` (callers must never use `on.pull_request.paths`):
+
+- **Safe full-skip allowlist** (skip `compiler`, `format`, `linux`, `apple`, `docs`, `demo`):
+  every changed file matches root documentation or metadata (`README.md`,
+  `CHANGELOG.md`, `LICENSE*`, `NOTICE`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `SUPPORT.md`, `AGENTS.md`, `.agent/**`, `.gitignore`,
+  `.github/dependabot.yml`, `Documentation/Assets/**`, or
+  `Documentation/**/*.md` excluding `*.docc/**`).
+- **Targeted single-job triggers**: only `.swift-format` selects `format`; only
+  `*.docc/**` selects `docs`; only `.github/assets/terminal/**` selects `demo`.
+- **Mandatory full validation (fail-closed)**: release tags (`ref_type == 'tag'`),
+  `workflow_dispatch`, explicit `full_validation: true`, unavailable or
+  truncated diffs (`>= 300` files or initial push), or any path outside the
+  rules above always run formatting, tests, release build, and every declared
+  platform, docs, demo and command job.
+
+Consumer packages, dependency-minimum builds, public-interface comparisons and
+post-release verification are not part of the contract; behavior belongs in the
+package's own tests.
 
 ## Caller
 
 ```yaml
 jobs:
   validate:
-    uses: <org>/github-workflows/.github/workflows/swift-package.yml@<full-sha> # vX.Y.Z
+    uses: <org>/github-workflows/.github/workflows/swift-package.yml@<full-sha> # X.Y.Z
 ```
 
-The caller passes no inputs; the workflow reads the member's configuration from
-its checkout. Pin the full commit; add the version comment once that commit is
-the family release.
+The caller passes no inputs on normal CI (or `full_validation: true` on release
+callers); the workflow reads the member's configuration from its checkout. Pin
+the full commit; add the release tag comment once that commit is the family
+release.
 
 ## Configuration
 
@@ -68,10 +85,21 @@ Minimal configuration:
 
 A member that publishes GitHub releases keeps `.github/release.json` with
 `repository`, `version_file`, `version_pattern`, `changelog`, `minimum_swift`
-and `platforms`, and calls `swift-package-release.yml` after a successful
-validation of the tagged commit. The release workflow verifies the signed
-annotated tag, the version declaration and the changelog entry, then publishes
-the release notes. It attaches no assets and builds no source.
+and `platforms`, and calls `swift-package-release.yml` after a successful full
+validation of the tagged commit. Release tags use bare SemVer (`X.Y.Z`, with
+historical `v*` tags preserved). The release workflow verifies the annotated
+tag (signed when configured or required), the version declaration and the
+changelog entry, then publishes the release notes. It attaches no assets and
+builds no source.
+
+## Cross-Instance Dependency Mirroring
+
+Packages keep canonical dependency URLs in `Package.swift` so the same source
+tree stays zero-diff across GHES and `github.com`. On non-`github.com` runners
+or local GHES checkouts, configure SwiftPM mirrors via
+`swift package config set-mirror --original-url <canonical> --mirror-url <instance>`
+(keeping `**/.swiftpm/configuration/mirrors.json` git-ignored) or use
+`swift package edit` for simultaneous local dependency work.
 
 ## Repository Scripts
 

@@ -1,7 +1,7 @@
 # Skill catalog
 
 Choose a skill by the task it supports. Each link opens the skill in its plugin.
-See [Installation](installation.md) for the three plugin names.
+See [Installation](installation.md) for the four plugin names.
 
 ### Swift language and packages
 
@@ -14,12 +14,12 @@ See [Installation](installation.md) for the three plugin names.
 | [`swiftpm-architecture`](../plugins/swift-lang-pm/skills/swiftpm-architecture/SKILL.md) | Design and review Swift package architecture. |
 | [`swiftpm-index`](../plugins/swift-lang-pm/skills/swiftpm-index/SKILL.md) | Check SwiftPM infrastructure and package collection catalogs. |
 | [`swiftpm-distiller`](../plugins/swift-lang-pm/skills/swiftpm-distiller/SKILL.md) | Distill Swift packages into agent-ready skills. |
-| [`swift-interface-distiller-patterns`](../plugins/swift-lang-pm/skills/swift-interface-distiller-patterns/SKILL.md) | Read public API, prepare budgeted interface context, and compare observations. |
+| [`swift-interface-distiller-patterns`](../plugins/swift-library/skills/swift-interface-distiller-patterns/SKILL.md) | Read public API, prepare budgeted interface context, and compare observations. |
 | [`swiftpm-plugin-patterns`](../plugins/swift-lang-pm/skills/swiftpm-plugin-patterns/SKILL.md) | Design and debug SwiftPM plugin tools. |
 | [`swiftpm-codegen-patterns`](../plugins/swift-lang-pm/skills/swiftpm-codegen-patterns/SKILL.md) | Lock upstream specs, generate deterministic Swift SDK bindings, and enforce zero-drift CI gates. |
-| [`swift-sh-patterns`](../plugins/swift-lang-pm/skills/swift-sh-patterns/SKILL.md) | Write Swift scripts with swift-sh safely and portably. |
+| [`swift-sh-patterns`](../plugins/swift-library/skills/swift-sh-patterns/SKILL.md) | Write Swift scripts with swift-sh safely and portably. |
 | [`swift-python-patterns`](../plugins/swift-lang-pm/skills/swift-python-patterns/SKILL.md) | Operate Swift PythonKit-style bridge packages. |
-| [`swift-design-tokens-patterns`](../plugins/apple-app-ui/skills/swift-design-tokens-patterns/SKILL.md) | Operate Swift design-token compiler packages. |
+| [`swift-design-tokens-patterns`](../plugins/swift-library/skills/swift-design-tokens-patterns/SKILL.md) | Operate Swift design-token compiler packages. |
 | [`swiftlint-patterns`](../plugins/swift-lang-pm/skills/swiftlint-patterns/SKILL.md) | Implement and review SwiftLint enforcement. |
 
 ### Repository documentation and release
@@ -57,7 +57,7 @@ See [Installation](installation.md) for the three plugin names.
 | Skill | What it covers |
 | --- | --- |
 | [`swiftdata-patterns`](../plugins/apple-app-ui/skills/swiftdata-patterns/SKILL.md) | SwiftData schema, context, migration, sync, and query patterns. |
-| [`swift-data-writable-patterns`](../plugins/apple-app-ui/skills/swift-data-writable-patterns/SKILL.md) | Writable SwiftData query, model, relationship, and transaction surfaces. |
+| [`swift-data-writable-patterns`](../plugins/swift-library/skills/swift-data-writable-patterns/SKILL.md) | Writable SwiftData query, model, relationship, and transaction surfaces. |
 | [`core-data-patterns`](../plugins/apple-app-ui/skills/core-data-patterns/SKILL.md) | Core Data stack, model, migration, sync, and performance patterns. |
 | [`cloudkit-patterns`](../plugins/apple-frameworks/skills/cloudkit-patterns/SKILL.md) | Implement and review CloudKit data workflows. |
 

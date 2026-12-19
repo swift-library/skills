@@ -37,6 +37,7 @@ The collection covers package architecture, Apple frameworks, interface design, 
 | `swift-lang-pm` | Swift language, concurrency, testing, interop, SwiftPM, and Xcode tooling |
 | `apple-app-ui` | Apple app interfaces, persistence, accessibility, widgets, and app integration |
 | `apple-frameworks` | Apple system frameworks for media, machine learning, connectivity, commerce, and more |
+| `swift-library` | `swift-library` packages and CLI tools (`swift-sh`, `SwiftDataWritable`, `swift-design-tokens`, `swift-interface-distiller`) |
 
 ## Quick look
 
@@ -56,7 +57,7 @@ codex plugin marketplace add swift-library/skills --ref master
 codex plugin add swift-lang-pm@swift-skills
 ```
 
-Install all three plugins for the full collection. Restart your host after installing. The [installation guide](docs/installation.md) covers updates and other hosts.
+Install all four plugins for the full collection. Restart your host after installing. The [installation guide](docs/installation.md) covers updates and other hosts.
 
 > [!NOTE]
 > Installation uses the current `master` branch, not a tagged release.
@@ -108,7 +109,7 @@ skill lives in `plugins/<plugin>/skills/<skill>/`.
 
 [Skill authoring](docs/architecture/skill-authoring.md) defines the
 structure, trigger contract, and validation checklist for new or changed
-skills. The Claude Code, Codex, and Cursor marketplaces each list the three
+skills. The Claude Code, Codex, and Cursor marketplaces each list the four
 plugins under `plugins/`. Run `scripts/check` before pushing. It validates the host manifests,
 skill contracts, links, reference cycles, organization-neutral content,
 distribution regression tests, and documentation template exports, and reports

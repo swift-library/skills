@@ -38,10 +38,21 @@ def git(root: pathlib.Path, *args: str) -> str:
         return ""
 
 
+def parse_remote(url: str):
+    match = re.match(r"^(?:https?://|ssh://(?:[^@]+@)?|git://)([^/:]+)(?::\d+)?/([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    if not match:
+        match = re.match(r"^(?:[^@]+@)?([^/:]+):([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    return (match.group(1), match.group(2), match.group(3)) if match else (None, None, None)
+
+
+def remote_host(root):
+    host, _, _ = parse_remote(git(root, "remote", "get-url", "origin"))
+    return host
+
+
 def remote_slug(root):
-    url = git(root, "remote", "get-url", "origin")
-    match = re.search(r"github\.com[:/]+([^/]+)/(.+?)(?:\.git)?/?$", url)
-    return (match.group(1), match.group(2)) if match else (None, None)
+    _, owner, name = parse_remote(git(root, "remote", "get-url", "origin"))
+    return (owner, name)
 
 
 def remote_output(root, *args):
@@ -154,6 +165,7 @@ def requirement(tag):
 
 
 def collect(root, override=None, linux="auto"):
+    host = remote_host(root)
     owner, name = remote_slug(root)
     tools, package_name, platforms = manifest(root)
     workflow = ci_workflow(root, override)
@@ -161,6 +173,7 @@ def collect(root, override=None, linux="auto"):
     tags = published_refs(root, "tags")
     tag = newest_version(tags)
     facts = {
+        "host": host,
         "owner": owner,
         "name": name,
         "package_name": package_name,
@@ -197,7 +210,8 @@ def install(facts):
         raise ValueError("published tags are unknown; cannot derive an install requirement")
     if not facts["requirement"] and not facts["default_branch"]:
         raise ValueError("published default branch is unknown; cannot derive an install requirement")
-    url = f"https://github.com/{facts['owner']}/{facts['name']}.git"
+    host = facts.get("host") or "github.com"
+    url = f"https://{host}/{facts['owner']}/{facts['name']}.git"
     if facts["requirement"]:
         return f'.package(url: "{url}", {facts["requirement"]}),'
     return f'.package(url: "{url}", branch: "{facts["default_branch"]}"),'
