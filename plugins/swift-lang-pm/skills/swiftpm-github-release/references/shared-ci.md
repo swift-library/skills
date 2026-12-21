@@ -12,26 +12,19 @@ A member requires exactly two checks:
 
 | Check | Caller job | Purpose |
 | --- | --- | --- |
-| `policy / policy` | `policy` | Pull-request title and added-line rules (layered global bans plus position-scoped product terms, optional `FORBIDDEN_HOSTS`, and optional commit signature verification). When `.github/release.json` exists, also the version declaration. |
+| `policy / policy` | `policy` | Pull-request title and added-line rules (layered global bans plus position-scoped product terms, and optional commit signature verification). When `.github/release.json` exists, also the version declaration. |
 | `validate / result` | `validate` | The aggregate of every validation job selected for the event. |
 
-For pull requests and default-branch pushes, `configure` may apply fail-closed
-path-based job selection while keeping the single required check
-`validate / result` (callers must never use `on.pull_request.paths`):
-
-- **Safe full-skip allowlist** (skip `compiler`, `format`, `linux`, `apple`, `docs`, `demo`):
-  every changed file matches root documentation or metadata (`README.md`,
-  `CHANGELOG.md`, `LICENSE*`, `NOTICE`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `SUPPORT.md`, `AGENTS.md`, `.agent/**`, `.gitignore`,
-  `.github/dependabot.yml`, `Documentation/Assets/**`, or
-  `Documentation/**/*.md` excluding `*.docc/**`).
-- **Targeted single-job triggers**: only `.swift-format` selects `format`; only
-  `*.docc/**` selects `docs`; only `.github/assets/terminal/**` selects `demo`.
-- **Mandatory full validation (fail-closed)**: release tags (`ref_type == 'tag'`),
-  `workflow_dispatch`, explicit `full_validation: true`, unavailable or
-  truncated diffs (`>= 300` files or initial push), or any path outside the
-  rules above always run formatting, tests, release build, and every declared
-  platform, docs, demo and command job.
+On pull requests and default-branch pushes, validation workflows should
+automatically prune demonstrably unaffected jobs, targets, or tests fail-closed
+(scaling from path-level skipping to tiered test plans, target-graph Regression
+Test Selection, or Test Impact Analysis as repository size warrants, always
+running newly added or modified tests and falling back to full validation when
+scope is uncertain or touches shared build/config boundaries), while always
+emitting the unified `validate / result` check (never use
+`on.pull_request.paths` on callers). Release tags, `workflow_dispatch`, and
+explicit `full_validation: true` runs always execute formatting, tests, release
+build, and every declared platform, docs, demo and command job.
 
 Consumer packages, dependency-minimum builds, public-interface comparisons and
 post-release verification are not part of the contract; behavior belongs in the
