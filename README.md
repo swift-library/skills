@@ -67,7 +67,7 @@ Install all four plugins for the full collection. Restart your host after instal
 Claude and Codex select a skill automatically when a request matches its
 description. Name the skill to select it explicitly:
 
-- "Audit this repository's documentation with swiftpm-docs."
+- "Review this package's target boundaries with swiftpm-architecture."
 - "Use swift-concurrency-patterns to fix these Sendable diagnostics."
 - "Check this package's README and Quick start with swiftpm-readme."
 - "Run the swiftpm-github-release checks before I make this repository public."

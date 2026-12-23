@@ -26,7 +26,6 @@ See [Installation](installation.md) for the four plugin names.
 
 | Skill | What it covers |
 | --- | --- |
-| [`swiftpm-docs`](../plugins/swift-lang-pm/skills/swiftpm-docs/SKILL.md) | Scaffold and audit Swift package documentation structure. |
 | [`swiftpm-readme`](../plugins/swift-lang-pm/skills/swiftpm-readme/SKILL.md) | Derive and verify Swift package README facts, snippets, and topics. |
 | [`swiftpm-github-release`](../plugins/swift-lang-pm/skills/swiftpm-github-release/SKILL.md) | Dry-run SwiftPM GitHub release readiness. |
 | [`apple-platform-release`](../plugins/swift-lang-pm/skills/apple-platform-release/SKILL.md) | Prepare Apple-platform signing, Xcode export, notarization, and release artifacts. |

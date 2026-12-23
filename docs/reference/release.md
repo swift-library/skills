@@ -30,17 +30,6 @@ linked installations. Compatibility
 is established by review and tests, not inferred from comparing version
 numbers.
 
-The SwiftPM template sources live in
-[`plugins/swift-lang-pm/skills/swiftpm-docs/templates/`](../../plugins/swift-lang-pm/skills/swiftpm-docs/templates/),
-exported by
-[`plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py`](../../plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py).
-The downstream [package template publisher](https://github.com/swift-library/github-workflows#package-template-publication)
-gets its exporter command from the
-[`template-composition` declaration](https://github.com/swift-library/.github/blob/master/MAINTENANCE.md#package-template);
-when adopting `0.1.3`, update its exporter argument in `swift-library/.github`'s
-`MAINTENANCE.md` from `skills/swiftpm-docs/scripts/export_profile.py` to
-`plugins/swift-lang-pm/skills/swiftpm-docs/scripts/export_profile.py`.
-
 ## Dependencies and Verified Combinations
 
 Collection checks use Python 3 and Git. Each skill's `SKILL.md` or
@@ -60,7 +49,7 @@ It also checks plugin identity, marketplace sources and uniqueness of skills
 across plugins. Checks are read-only. Version updates are manual.
 
 [`scripts/check`](../../scripts/check) runs plugin and skill validation,
-regression tests, both documentation profile exports and a whitespace check.
+regression tests and a whitespace check.
 Skill validation checks frontmatter, host metadata, links, reference cycles and
 organization-neutral content, and reports host listing sizes.
 The CI validation job uses read-only repository permissions.

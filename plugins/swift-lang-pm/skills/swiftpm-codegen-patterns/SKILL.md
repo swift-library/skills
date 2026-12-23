@@ -48,8 +48,8 @@ Codegen SDK / protocol path:
   `swiftpm-plugin-patterns`.
 - Ordinary SwiftPM target graphs without upstream spec locking or code
   generation: use `swiftpm-architecture`.
-- Repository documentation layout, README facts, or release dry runs: use
-  `swiftpm-docs`, `swiftpm-readme`, or `swiftpm-github-release`.
+- Package README facts or release dry runs: use `swiftpm-readme` or
+  `swiftpm-github-release`.
 
 ## Inputs To Inspect
 

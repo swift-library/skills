@@ -62,7 +62,7 @@ From the cloned repository root, choose an unused destination in your host's
 skills directory.
 
 ```bash
-ln -s "$PWD/plugins/swift-lang-pm/skills/swiftpm-docs" /path/to/host/skills/swiftpm-docs
+ln -s "$PWD/plugins/swift-lang-pm/skills/swiftpm-architecture" /path/to/host/skills/swiftpm-architecture
 ```
 
 Use either the plugin or a direct copy/link for a skill; overlapping installs
@@ -77,8 +77,8 @@ From the cloned repository root, create an upload archive:
 ```bash
 upload_dir="$PWD/.build/uploads"
 mkdir -p "$upload_dir"
-(cd plugins/swift-lang-pm/skills && zip -r "$upload_dir/swiftpm-docs.zip" swiftpm-docs)
+(cd plugins/swift-lang-pm/skills && zip -r "$upload_dir/swiftpm-architecture.zip" swiftpm-architecture)
 ```
 
 In Claude, open **Settings > Capabilities > Skills**, choose upload, and select
-`.build/uploads/swiftpm-docs.zip`. Use any skill name from the catalog.
+`.build/uploads/swiftpm-architecture.zip`. Use any skill name from the catalog.

@@ -105,7 +105,7 @@ Expected traits:
 - edits docs, templates, indexes, or governance files
 - produces audits, normalized files, or scaffold output
 
-Example: `swiftpm-docs`.
+Example: `swiftpm-readme`.
 
 ### Package Analysis Skills
 
@@ -211,7 +211,7 @@ Use lowercase kebab-case for skill names and directories.
 
 Prefer names that combine platform/domain and a stable concern:
 
-- `swiftpm-docs`
+- `swiftpm-readme`
 - `swiftpm-index`
 - `swiftpm-architecture`
 - `swift-concurrency-patterns`
