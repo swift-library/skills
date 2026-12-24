@@ -1,6 +1,5 @@
 {
   "name": "swift-library",
-  "version": "0.1.3",
   "description": "Use and maintain swift-library packages and CLI tools including swift-sh, SwiftDataWritable, swift-design-tokens, and swift-interface-distiller.",
   "author": {
     "name": "swift-library"

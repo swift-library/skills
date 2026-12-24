@@ -4,8 +4,7 @@
     "name": "swift-library"
   },
   "metadata": {
-    "description": "Build and maintain Swift packages and Apple apps with agent skills.",
-    "version": "0.1.3"
+    "description": "Build and maintain Swift packages and Apple apps with agent skills."
   },
   "plugins": [
     {

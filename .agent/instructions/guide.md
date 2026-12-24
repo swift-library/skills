@@ -1,5 +1,5 @@
 ---
-description: Route swift-skills collection maintenance and keep templates, skill guidance and upstream absorption reusable.
+description: Route swift-skills collection maintenance and keep skill guidance and upstream absorption reusable.
 ---
 # swift-skills Agent Guide
 
@@ -13,13 +13,8 @@ Read `README.md` first for the collection shape and authority model.
 - For adding, renaming, or retiring a skill, follow the create/update loop in
   [skill authoring](docs/architecture/skill-authoring.md#create--update-skill-loop)
   and update [discovery](docs/catalog.md).
-- For plugin distribution or versions, edit the plugin manifests
-  and marketplace manifests listed in [release](docs/reference/release.md).
-- For Swift package target-repository templates, edit
-  `plugins/swift-lang-pm/skills/swiftpm-docs/templates/` with the owning profiles
-  and rules. A template change merges here on its own. After a release, the organization's
-  [template publisher](https://github.com/swift-library/github-workflows#package-template-publication)
-  re-exports it into swift-library/swift-package-template.
+- For plugin distribution, edit the versionless manifests listed in
+  [release](docs/reference/release.md).
 - Run `scripts/check` before handing off collection changes.
 - Stop and clarify if collection maintenance expands into feature specs,
   roadmap planning, task orchestration, live release publishing, or general
@@ -27,9 +22,6 @@ Read `README.md` first for the collection shape and authority model.
 
 ## Authoring Guardrails
 
-- Write target-repository templates for the generated repository. Keep out
-  collection-internal terms: skill-local template sources, source-versus-export
-  distinctions, and collection `rules/` or `examples/` directories.
 - Keep skill docs to current reusable capabilities, triggers, workflows,
   validation and resource navigation. Creation notes, one-run validation logs,
   transitional explanations, retired-version notes and source comparisons stay
