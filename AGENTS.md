@@ -12,8 +12,8 @@ Read `README.md` first for the collection shape and authority model.
 - For adding, renaming, or retiring a skill, follow the create/update loop in
   [skill authoring](docs/architecture/skill-authoring.md#create--update-skill-loop)
   and update [discovery](docs/catalog.md).
-- For plugin distribution or versions, edit the plugin manifests
-  and marketplace manifests listed in [release](docs/reference/release.md).
+- For plugin distribution, edit the versionless manifests listed in
+  [release](docs/reference/release.md).
 - Run `scripts/check` before handing off collection changes.
 - Stop and clarify if collection maintenance expands into feature specs,
   roadmap planning, task orchestration, live release publishing, or general

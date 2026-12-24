@@ -60,7 +60,7 @@ codex plugin add swift-lang-pm@swift-skills
 Install all four plugins for the full collection. Restart your host after installing. The [installation guide](docs/installation.md) covers updates and other hosts.
 
 > [!NOTE]
-> Installation uses the current `master` branch, not a tagged release.
+> The marketplace distributes versionless plugins from `master`.
 
 ## Usage
 

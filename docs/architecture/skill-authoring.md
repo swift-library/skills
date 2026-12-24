@@ -617,9 +617,8 @@ includes a top-level `displayName`. All three hosts discover `skills/` relative
 to the plugin root. Keep each skill's runtime resources in its directory so it can
 load from a plugin or a direct installation.
 
-The version source and its mirrors follow the organization's
-[versioning standard](https://github.com/swift-library/.github/blob/master/VERSIONING.md#one-version-source);
-[Release](../reference/release.md) lists them for this repository.
+The marketplace distributes versionless plugins from `master`.
+[Release](../reference/release.md) lists the manifests and distribution checks.
 
 Run `scripts/check` for manifest and regression validation. For Claude Code and Codex checks,
 use isolated homes under the ignored `.build/` directory and confirm the real
@@ -643,9 +642,9 @@ CLAUDE_CONFIG_DIR="$claude_test_home" claude plugin list --json
 CODEX_HOME="$codex_test_home" codex plugin list --json
 ```
 
-Run these commands from the candidate checkout. Compare the installed version
-and skill inventory for each plugin with its manifest and `skills/*/SKILL.md`
-files. Check for host loading errors. Check the published Git marketplace
+Run these commands from the candidate checkout. Compare each installed plugin's
+identity and skill inventory with its manifest and `skills/*/SKILL.md` files.
+Check for host loading errors. Check the published Git marketplace
 after merging and remove the isolated homes after verification.
 
 For Cursor, check the candidate layout with the

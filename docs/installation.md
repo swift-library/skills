@@ -3,7 +3,8 @@
 The `swift-skills` marketplace publishes `swift-lang-pm`, `apple-app-ui`,
 `apple-frameworks`, and `swift-library` for Claude Code, Codex, and Cursor.
 Install any combination, or install all four for the full
-[skill catalog](catalog.md).
+[skill catalog](catalog.md). The marketplace distributes versionless plugins
+from `master`.
 
 ## Claude Code
 
@@ -44,8 +45,8 @@ Restart Codex after installing. To refresh the marketplace:
 codex plugin marketplace upgrade swift-skills
 ```
 
-Check the installed version afterward. Marketplace refresh and installed-plugin
-activation depend on the host version.
+After refreshing, check that the installed plugin exposes the expected skills.
+Marketplace refresh and installed-plugin activation depend on the host version.
 
 ## Cursor
 

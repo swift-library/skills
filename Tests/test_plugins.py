@@ -29,7 +29,7 @@ class PluginTests(unittest.TestCase):
                                    if path.is_dir())
         manifests = [path / manifest for path in self.plugin_roots
                      for manifest in PLUGIN_MANIFESTS]
-        for path in ("VERSION", CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, CURSOR_MARKETPLACE, *manifests):
+        for path in (CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, CURSOR_MARKETPLACE, *manifests):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((ROOT / path).read_bytes())
@@ -111,7 +111,7 @@ class PluginTests(unittest.TestCase):
                              "outside the Agent Plugins schema"),
             "top-level interface": (lambda m: m.update(interface={}),
                                     "outside the Agent Plugins schema"),
-            "version type": (lambda m: m.update(version=1), "must be strings"),
+            "description type": (lambda m: m.update(description=1), "must be strings"),
             "author field": (lambda m: m["author"].update(handle="swift-library"), "author"),
             "keywords type": (lambda m: m.update(keywords="swift"), "keywords"),
             "namespace type": (lambda m: m["extensions"].update({"org.example": []}),
@@ -138,26 +138,31 @@ class PluginTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mirror the portable plugin identity"):
             plugins.validate(self.root)
 
-    def test_versions_stay_in_sync(self):
-        paths = [path / manifest for path in self.plugin_roots
-                 for manifest in PLUGIN_MANIFESTS]
-        for path in (*paths, CLAUDE_MARKETPLACE, CURSOR_MARKETPLACE):
+    def test_manifests_reject_top_level_versions(self):
+        marketplaces = (CLAUDE_MARKETPLACE, CODEX_MARKETPLACE, CURSOR_MARKETPLACE)
+        manifests = [path / manifest for path in self.plugin_roots for manifest in PLUGIN_MANIFESTS]
+        for path in (*marketplaces, *manifests):
             with self.subTest(path=path):
                 target = self.root / path
                 original = target.read_text()
-                self.change(path, lambda m: (m["metadata"] if "metadata" in m else m).update(version="99.0.0"))
-                with self.assertRaisesRegex(ValueError, "version|mirror"):
+                self.change(path, lambda m: m.update(version="1.0.0"))
+                with self.assertRaisesRegex(ValueError, "must omit version"):
                     plugins.validate(self.root)
                 target.write_text(original)
 
-    def test_version_file_is_the_source(self):
-        (self.root / "VERSION").write_text("99.0.0\n")
-        with self.assertRaisesRegex(ValueError, "version"):
-            plugins.validate(self.root)
+    def test_marketplace_metadata_rejects_even_null_versions(self):
+        for path in (CLAUDE_MARKETPLACE, CURSOR_MARKETPLACE):
+            with self.subTest(path=path):
+                target = self.root / path
+                original = target.read_text()
+                self.change(path, lambda m: m["metadata"].update(version=None))
+                with self.assertRaisesRegex(ValueError, "marketplace metadata must omit version"):
+                    plugins.validate(self.root)
+                target.write_text(original)
 
-    def test_version_file_must_be_valid(self):
-        (self.root / "VERSION").write_text("1.0\n")
-        with self.assertRaisesRegex(ValueError, "Invalid plugin version"):
+    def test_root_version_file_is_rejected(self):
+        (self.root / "VERSION").write_text("1.0.0\n")
+        with self.assertRaisesRegex(ValueError, "must omit the root VERSION file"):
             plugins.validate(self.root)
 
     def test_license_keeps_swift_exception(self):

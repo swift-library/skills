@@ -13,10 +13,10 @@ AUTHOR = "swift-library"
 CATEGORY = "Developer Tools"
 LICENSE = "Apache-2.0 WITH Swift-exception"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-IDENTITY = ("name", "version", "description", "author", "homepage", "repository",
+IDENTITY = ("name", "description", "author", "homepage", "repository",
             "license", "keywords")
 PLUGIN_NAME = re.compile(r"(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?")
-PLUGIN_STRINGS = ("version", "description", "homepage", "repository", "license")
+PLUGIN_STRINGS = ("description", "homepage", "repository", "license")
 
 
 def require(condition, message):
@@ -25,8 +25,9 @@ def require(condition, message):
 
 
 def validate_manifest(plugin):
-    """Check plugin.json against the Agent Plugins 1.0.0 manifest schema."""
+    """Check the collection's versionless Agent Plugins 1.0.0 manifests."""
     require(isinstance(plugin, dict), "Plugin manifest must be a JSON object")
+    require("version" not in plugin, "Portable plugin must omit version")
     name = plugin.get("name")
     author = plugin.get("author", {})
     keywords = plugin.get("keywords", [])
@@ -37,7 +38,7 @@ def validate_manifest(plugin):
     require(set(plugin) <= {"$schema", "name", "author", "keywords", "extensions", *PLUGIN_STRINGS},
             "Plugin has fields outside the Agent Plugins schema")
     require(all(isinstance(plugin[key], str) for key in PLUGIN_STRINGS if key in plugin),
-            "Plugin version, description, homepage, repository and license must be strings")
+            "Plugin description, homepage, repository and license must be strings")
     require(isinstance(author, dict) and set(author) <= {"name", "email", "url"}
             and all(isinstance(value, str) for value in author.values()),
             "Plugin author must hold only name, email and url strings")
@@ -59,13 +60,16 @@ def validate(root):
     def read(path):
         return json.loads((root / path).read_text())
 
+    version_file = root / "VERSION"
+    require(not version_file.exists() and not version_file.is_symlink(),
+            "Versionless distribution must omit the root VERSION file")
     marketplace = read(".claude-plugin/marketplace.json")
     agents = read(".agents/plugins/marketplace.json")
     cursor_marketplace = read(".cursor-plugin/marketplace.json")
-    version = (root / "VERSION").read_text().strip()
-    require(re.fullmatch(r"\d+\.\d+\.\d+", version), "Invalid plugin version")
     require(marketplace["name"] == MARKETPLACE_NAME, "Unexpected Claude marketplace identity")
-    require(marketplace["metadata"]["version"] == version, "Marketplace version differs")
+    claude_metadata = marketplace.get("metadata")
+    require(isinstance(claude_metadata, dict), "Claude marketplace must have metadata")
+    require("version" not in claude_metadata, "Claude marketplace metadata must omit version")
     require(agents["name"] == MARKETPLACE_NAME, "Unexpected Codex marketplace identity")
     require(isinstance(cursor_marketplace, dict), "Cursor marketplace must be a JSON object")
     require(cursor_marketplace.get("name") == MARKETPLACE_NAME, "Unexpected Cursor marketplace identity")
@@ -73,7 +77,7 @@ def validate(root):
     require(isinstance(owner, dict) and owner.get("name") == AUTHOR, "Cursor marketplace owner differs")
     metadata = cursor_marketplace.get("metadata")
     require(isinstance(metadata, dict), "Cursor marketplace must have metadata")
-    require(metadata.get("version") == version, "Cursor marketplace version differs from VERSION")
+    require("version" not in metadata, "Cursor marketplace metadata must omit version")
     require(isinstance(metadata.get("description"), str) and metadata["description"].strip(),
             "Cursor marketplace must have a description")
     require("pluginRoot" not in metadata, "Cursor marketplace sources must be repository-relative")
@@ -90,17 +94,18 @@ def validate(root):
         cursor = read(path / ".cursor-plugin/plugin.json")
         validate_manifest(plugin)
         require(plugin["name"] == name, f"{name}: plugin identity must match its directory")
-        require(plugin.get("version") == version, f"{name}: plugin version differs from VERSION")
         require(plugin.get("description", "").strip(), f"{name}: missing plugin description")
         require(plugin.get("author", {}).get("name") == AUTHOR, f"{name}: plugin author differs")
         require(plugin.get("license") == LICENSE, f"{name}: plugin license differs from LICENSE.txt")
+        require(isinstance(claude, dict), f"{name}: Claude plugin must be a JSON object")
+        require("version" not in claude, f"{name}: Claude plugin must omit version")
         require({key: plugin[key] for key in IDENTITY if key in plugin} == claude,
                 f"{name}: Claude plugin must mirror the portable plugin identity")
         require(isinstance(cursor, dict), f"{name}: Cursor plugin must be a JSON object")
         display_name = cursor.get("displayName")
         require(isinstance(display_name, str) and display_name.strip(),
                 f"{name}: Cursor plugin must have a non-empty top-level displayName")
-        require(cursor.get("version") == version, f"{name}: Cursor plugin version differs from VERSION")
+        require("version" not in cursor, f"{name}: Cursor plugin must omit version")
         require(all(cursor.get(key) == plugin[key] for key in ("name", "description", "author", "license")),
                 f"{name}: Cursor plugin must mirror the portable plugin name, description, author and license")
 
@@ -123,6 +128,7 @@ def validate(root):
     for host, manifest, expected in (("Claude", marketplace, claude_entries),
                                      ("Codex", agents, codex_entries),
                                      ("Cursor", cursor_marketplace, claude_entries)):
+        require("version" not in manifest, f"{host} marketplace must omit version")
         entries = manifest["plugins"]
         require(isinstance(entries, list) and len(entries) == len(expected)
                 and all(entry in entries for entry in expected),
