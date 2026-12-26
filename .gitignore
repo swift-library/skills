@@ -10,6 +10,6 @@ DerivedData/
 __pycache__/
 *.py[cod]
 /.agent/*
-!/.agent/instructions/
-!/.agent/agents.yaml
-!/.agent/agents.resolved
+
+facet.local.yaml
+/.agents/.facet/

@@ -152,7 +152,7 @@ class SkillValidationTests(unittest.TestCase):
         self.assertTrue(any("check.py:1:" in f and "reference cycle" in f for f in self.findings()))
 
     def test_organization_names_and_product_exceptions(self):
-        for organization in ("swift-library", "agents-tools", "skill-cli", "showxu"):
+        for organization in ("swift-library", "kagome-sh", "skill-cli", "showxu"):
             with self.subTest(organization=organization):
                 self.write("plugins/first/skills/alpha/references/source.md", f"# Source\n{organization}\n")
                 self.assertTrue(any("source.md:2:" in f and organization in f for f in self.findings()))

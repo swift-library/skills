@@ -531,7 +531,7 @@ loop:
 6. Apply the skill candidate review rules before adding, splitting, merging,
    adapting, incorporating, or registering a skill.
 7. Update discovery in `docs/catalog.md` after the skill directory contains
-   `SKILL.md`. Update the sources in `.agent/instructions/` and regenerate
+   `SKILL.md`. Update the sources in `.agents/instructions/` and regenerate
    `AGENTS.md` when collection maintenance routes change. Hosts discover skills
    automatically within their plugin.
 8. Reconcile every advertised path before commit:

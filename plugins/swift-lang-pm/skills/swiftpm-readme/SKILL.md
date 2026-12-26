@@ -80,7 +80,7 @@ Products, Usage, and Requirements sections that name only what exists.
      consumer;
    - for a terminal demo, check it against the recording source and validation
      the repository declares, and leave rendering to the presentation owner
-     (`github-readme-design` when installed). A repository whose CI implements
+     (when the organization presentation toolchain is installed). A repository whose CI implements
      a demo re-recording check, such as a shared workflow's `demo` option,
      re-records with that check.
 

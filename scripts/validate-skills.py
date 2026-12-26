@@ -16,7 +16,7 @@ FRONTMATTER_KEYS = {
     "disable-model-invocation", "user-invocable", "argument-hint", "model",
 }
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-ORGANIZATIONS = re.compile(r"swift-library|agents-tools|skill-cli|showxu", re.I)
+ORGANIZATIONS = re.compile(r"swift-library|kagome-sh|skill-cli|showxu", re.I)
 # Each exception names its product owner and rationale. Optional path/pattern
 # constraints keep the collection identity exception local to the HTTP header.
 ORGANIZATION_ALLOWLIST = {
